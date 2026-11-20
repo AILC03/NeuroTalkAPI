@@ -68,7 +68,7 @@ curl.exe http://127.0.0.1:3000/api/v1/health
 docker compose logs -f api
 ```
 
-Al iniciar, el contenedor espera a PostgreSQL, aplica migraciones existentes y ejecuta el seed idempotente. La base persiste en el volumen `neurotalk-postgres`. Para detener sin borrar datos:
+Al iniciar, el contenedor espera a PostgreSQL y ejecuta la API. Las migraciones y el seed se ejecutan explícitamente antes de iniciar o mediante el entorno local:
 
 ```powershell
 docker compose down

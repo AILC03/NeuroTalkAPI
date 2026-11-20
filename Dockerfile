@@ -31,4 +31,4 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/generated ./src/generated
 
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:migrate && npm run db:seed && npm start"]
+CMD ["npm", "start"]
