@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: neurotalk
+      POSTGRES_USER: neurotalk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - neurotalk-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neurotalk -d neurotalk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      CLIENT_ORIGINS: ${CLIENT_ORIGINS:-http://localhost:8081}
+      CONVERSATION_PROVIDER: SIMULATED
+      DATABASE_URL: postgresql://neurotalk:${POSTGRES_PASSWORD}@postgres:5432/neurotalk?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Define JWT_ACCESS_SECRET en .env}
+    ports:
+      - "${API_PORT:-3000}:3000"
+
+volumes:
+  neurotalk-postgres:

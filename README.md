@@ -53,4 +53,25 @@ Se incluyen migración inicial, restricciones SQL y seed idempotente de escenari
 - `neurotalk-app`: cliente Expo externo para Android y web; su estado no se valida desde este repositorio. El despliegue web en Vercel sigue previsto.
 - Desarrollo con PostgreSQL local. Revisar disponibilidad, cuotas y condiciones de los planes gratuitos antes de desplegar. La API de OpenAI tiene facturación independiente de ChatGPT Plus.
 
-Ambas carpetas ya son repositorios Git locales independientes con rama `main`, sin commits ni remotos. No se han publicado archivos ni desplegado servicios.
+Los repositorios frontend y backend existen por separado. Este backend tiene el remoto `origin` configurado y no se ha desplegado ningún servicio.
+
+## Docker local
+
+La configuración incluye PostgreSQL aislado y la API en contenedores. No reutiliza la base local `NeuroTalk`.
+
+```powershell
+Copy-Item .env.example .env
+# Agregar al .env POSTGRES_PASSWORD y JWT_ACCESS_SECRET; no subirlos a Git.
+docker compose config
+docker compose up --build -d
+curl.exe http://127.0.0.1:3000/api/v1/health
+docker compose logs -f api
+```
+
+Al iniciar, el contenedor espera a PostgreSQL, aplica migraciones existentes y ejecuta el seed idempotente. La base persiste en el volumen `neurotalk-postgres`. Para detener sin borrar datos:
+
+```powershell
+docker compose down
+```
+
+El `POSTGRES_PASSWORD` debe ser seguro y, si contiene caracteres reservados de URL, puede requerir codificación. Para demostración local se recomienda una cadena alfanumérica generada. `JWT_ACCESS_SECRET` debe tener al menos 32 caracteres. Los secretos existen solo en `.env` o en el gestor de secretos del entorno.
