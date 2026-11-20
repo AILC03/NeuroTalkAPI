@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ScenarioCategory {
+  WORK
+  ACADEMIC
+  DAILY
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum ConversationProvider {
+  SIMULATED
+  OPENAI
+}
+
+enum PracticeStatus {
+  ACTIVE
+  PAUSED
+  CLOSING
+  COMPLETED
+}
+
+enum FinishReason {
+  USER_REQUEST
+  MESSAGE_LIMIT
+}
+
+enum PauseReason {
+  USER_REQUEST
+  LEFT_CHAT
+  INACTIVITY
+}
+
+enum FeedbackStatus {
+  NOT_REQUESTED
+  NOT_AVAILABLE
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  INSUFFICIENT
+}
+
+enum OperationStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum AuthTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum ConsentType {
+  PRIVACY_NOTICE
+  AI_PROCESSING
+  ADULT_DECLARATION
+}
+
+model User {
+  id              String            @id @default(uuid()) @db.Uuid
+  displayName     String            @db.VarChar(80)
+  email           String            @unique @db.VarChar(254)
+  passwordHash    String            @db.VarChar(255)
+  timeZone        String            @default("America/Tijuana") @db.VarChar(64)
+  emailVerifiedAt DateTime?         @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  practices       PracticeSession[]
+  authSessions    AuthSession[]
+  actionTokens    AuthActionToken[]
+  consents        UserConsent[]
+}
+
+model AuthSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique @db.VarChar(128)
+  expiresAt        DateTime  @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model AuthActionToken {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  tokenHash String           @unique @db.VarChar(128)
+  purpose   AuthTokenPurpose
+  expiresAt DateTime         @db.Timestamptz(3)
+  usedAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+model UserConsent {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  type          ConsentType
+  policyVersion String      @db.VarChar(40)
+  acceptedAt    DateTime    @default(now()) @db.Timestamptz(3)
+  revokedAt     DateTime?   @db.Timestamptz(3)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, acceptedAt])
+}
+
+model Scenario {
+  id        String            @id @default(uuid()) @db.Uuid
+  key       String            @unique @db.VarChar(80)
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  versions  ScenarioVersion[]
+}
+
+model ScenarioVersion {
+  id                  String            @id @default(uuid()) @db.Uuid
+  scenarioId          String            @db.Uuid
+  version             Int
+  title               String            @db.VarChar(160)
+  category            ScenarioCategory
+  description         String            @db.Text
+  context             String            @db.Text
+  aiRole              String            @db.VarChar(120)
+  objective           String            @db.Text
+  initiator           MessageRole
+  estimatedMinMinutes Int?
+  estimatedMaxMinutes Int?
+  configuration       Json
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  scenario            Scenario          @relation(fields: [scenarioId], references: [id], onDelete: Restrict)
+  practices           PracticeSession[]
+
+  @@unique([scenarioId, version])
+  @@index([category])
+}
+
+model PracticeSession {
+  id                 String               @id @default(uuid()) @db.Uuid
+  userId             String               @db.Uuid
+  scenarioVersionId  String               @db.Uuid
+  clientRequestId    String               @db.Uuid
+  scenarioSnapshot   Json
+  customContext      Json
+  difficulty         Difficulty
+  provider           ConversationProvider @default(SIMULATED)
+  status             PracticeStatus       @default(ACTIVE)
+  feedbackStatus     FeedbackStatus       @default(NOT_REQUESTED)
+  userMessageCount   Int                  @default(0)
+  startedAt          DateTime             @default(now()) @db.Timestamptz(3)
+  lastInteractionAt  DateTime             @default(now()) @db.Timestamptz(3)
+  pausedAt           DateTime?            @db.Timestamptz(3)
+  pauseReason        PauseReason?
+  closingRequestedAt DateTime?            @db.Timestamptz(3)
+  finishedAt         DateTime?            @db.Timestamptz(3)
+  finishReason       FinishReason?
+  feedbackAttemptId  String?              @db.Uuid
+  feedbackLeaseUntil DateTime?            @db.Timestamptz(3)
+  feedbackErrorCode  String?              @db.VarChar(80)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(3)
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenarioVersion    ScenarioVersion      @relation(fields: [scenarioVersionId], references: [id], onDelete: Restrict)
+  messages           Message[]
+  activities         PracticeActivity[]
+  replyOperations    ReplyOperation[]
+  feedback           Feedback?
+
+  @@unique([userId, clientRequestId])
+  @@index([userId, status])
+  @@index([userId, finishedAt])
+  @@index([status, lastInteractionAt])
+  @@index([feedbackStatus, feedbackLeaseUntil])
+  @@index([scenarioVersionId])
+}
+
+model PracticeActivity {
+  id        String          @id @default(uuid()) @db.Uuid
+  sessionId String          @db.Uuid
+  startedAt DateTime        @default(now()) @db.Timestamptz(3)
+  endedAt   DateTime?       @db.Timestamptz(3)
+  session   PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, startedAt])
+}
+
+model Message {
+  id               String          @id @default(uuid()) @db.Uuid
+  sessionId        String          @db.Uuid
+  role             MessageRole
+  content          String          @db.Text
+  sequence         Int
+  clientMessageId  String?         @db.Uuid
+  replyOperationId String?         @unique @db.Uuid
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  session          PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  replyOperation   ReplyOperation? @relation("GeneratedReply", fields: [replyOperationId], references: [id], onDelete: SetNull)
+  sourcedOperation ReplyOperation? @relation("SourceMessage")
+
+  @@unique([sessionId, sequence])
+  @@unique([sessionId, clientMessageId])
+}
+
+model ReplyOperation {
+  id              String          @id @default(uuid()) @db.Uuid
+  sessionId       String          @db.Uuid
+  sourceMessageId String?         @unique @db.Uuid
+  status          OperationStatus @default(PENDING)
+  attemptId       String?         @db.Uuid
+  leaseUntil      DateTime?       @db.Timestamptz(3)
+  attemptCount    Int             @default(0)
+  errorCode       String?         @db.VarChar(80)
+  model           String?         @db.VarChar(120)
+  promptVersion   String?         @db.VarChar(40)
+  inputTokens     Int?
+  outputTokens    Int?
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  session         PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sourceMessage   Message?        @relation("SourceMessage", fields: [sourceMessageId], references: [id], onDelete: SetNull)
+  generatedReply  Message?        @relation("GeneratedReply")
+
+  @@index([sessionId, status])
+  @@index([status, leaseUntil])
+}
+
+model Feedback {
+  id            String          @id @default(uuid()) @db.Uuid
+  sessionId     String          @unique @db.Uuid
+  summary       String          @db.Text
+  strengths     String[]
+  practiceAreas String[]
+  suggestion    String          @db.Text
+  model         String          @db.VarChar(120)
+  promptVersion String          @db.VarChar(40)
+  rubricVersion String          @db.VarChar(40)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  session       PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}

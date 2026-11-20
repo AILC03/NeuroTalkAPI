@@ -1,0 +1,65 @@
+# Registro de desarrollo
+
+## 2026-10-18 — Prioridad web y pruebas E2E aisladas
+
+Avance 2 pasa a concentrarse en web por decisión del responsable; móvil queda pendiente y no se inician emuladores (ADR-007). Se añadió `scripts/start-e2e.ts`, invocado por la suite web: exige TEST_DATABASE_URL local separada, utiliza 3018 y un secreto JWT efímero, carga catálogo idempotente y no ejecuta migraciones/reset ni modifica `.env`. El proceso se detiene al terminar la prueba. Las cuentas ficticias se limpian por API.
+
+La revisión final mantuvo las 33 pruebas backend aprobadas y compilación correcta. Frontend registra aparte sus 14 tests y dos recorridos E2E web; no son pruebas nativas. No se cambiaron las reglas de negocio ni se habilitó IA real.
+
+Este registro separa código implementado, comprobaciones ejecutadas y trabajo pendiente. Actualizarlo al completar cada módulo, junto con el README de la carpeta y el contrato REST. No registrar contraseñas, tokens o conversaciones reales.
+
+## Integración posterior del frontend externo
+
+El registro del repositorio hermano informa que el cliente Expo implementa el recorrido visual basado en Figma, biblioteca/configuración, chat, pausa/reanudación, resultado, historial y perfil. Los indicadores iniciales se calculan en cliente leyendo todas las páginas de prácticas finalizadas; no se añadió todavía un endpoint estadístico. Las pruebas manuales de navegador usan exclusivamente la base de pruebas. Esta información es externa a este repositorio y debe confirmarse en `neurotalk-app/docs/registro-desarrollo.md`; no constituye evidencia de pruebas backend ni de validación Android. Las limitaciones de frontend descritas en la entrada histórica siguiente corresponden al momento de terminar los módulos backend.
+
+## 2026-10-16 — PostgreSQL local y módulos de práctica
+
+### Base de datos
+
+- Conexión local verificada sin imprimir credenciales.
+- Migraciones `202610150001_initial` y `202610160001_integrity` aplicadas correctamente a desarrollo (`NeuroTalk`) y pruebas (`NeuroTalk_Test`). Ambas estaban vacías antes de aplicar SQL.
+- Validación del sufijo de pruebas acepta `_test` sin distinguir mayúsculas; comando y pruebas rechazan un destino literal igual al de desarrollo.
+- Catálogo de nueve escenarios cargado por seed idempotente. No se crean cuentas reales mediante seed.
+
+### Módulos implementados
+
+1. **Autenticación y perfil:** registro, login, access JWT, refresh rotado, logout, edición del nombre/zona y borrado de cuenta.
+2. **Escenarios:** consulta autenticada del catálogo, categorías, búsqueda, detalle público, contexto opcional, iniciador y versiones.
+3. **Prácticas:** creación idempotente, máximo cinco pendientes, snapshot, lista/detalle, pausa/reanudación/cierre, intervalos y borrado.
+4. **Conversación:** guiones deterministas por escenario/dificultad, almacenamiento USER/ASSISTANT, aviso desde 25, cierre al 30, operaciones persistidas y reintentos.
+5. **Resultado básico:** métricas reales y aviso de feedback futuro, sin análisis inventado.
+
+### Documentación
+
+- README en cada carpeta de código propio de `src`: raíz, config, http, db, auth, scenarios, conversation, practices y generated.
+- `generated/README.md` explica el árbol Prisma excluido de Git; no se editan sus subcarpetas automáticas.
+- Frontend: README en `src` y `src/lib` para dejar claras sus responsabilidades actuales, sin afirmar que ya tenga pantalla de chat.
+- API, guía local y modelo actualizados. Mantener este hábito para cada nueva carpeta/módulo.
+
+### Evidencias automatizadas
+
+`npm test`: **33 pruebas aprobadas, ninguna fallida u omitida** en la ejecución de los módulos, incluyendo PostgreSQL real. Se ejecutaron:
+
+- Hash de contraseña, renovación concurrente, revocación y eliminación de cuenta.
+- Catálogo repetible, búsqueda/categoría y no exposición de instrucciones internas.
+- Creación concurrente: solo una solicitud gana el último cupo disponible.
+- Mensajes idempotentes y conflicto si se reutiliza clave con otro contenido.
+- Treinta turnos reales persistidos, aviso al 25 y rechazo del 31; paginación por secuencia.
+- Pausa manual, reanudación y corte de inactividad a 15 minutos con reloj controlado.
+- Acceso de otro usuario rechazado para lecturas, mutaciones y operaciones.
+- Bloqueo de segundo envío durante generación, respuesta que termina tras pausa, fallo/reintento, cierre pendiente y vencimiento de intento.
+- Respuesta tardía descartada tras reintento o borrado; cascadas de mensajes/operaciones/intervalos verificadas.
+- Publicación de otra versión sin cambiar una práctica existente.
+- Recorrido HTTP autenticado contra PostgreSQL: escenario, crear, enviar, finalizar, eliminar y comprobar 404.
+
+Las pruebas crean datos ficticios solo en TEST_DATABASE_URL y limpian los usuarios/recursos temporales que les pertenecen. El catálogo de pruebas permanece disponible. No equivalen a prueba manual de navegador/Android ni a evaluación de IA real.
+
+### Límites pendientes
+
+- Conectar biblioteca, configuración, prácticas y chat desde Expo; hoy el cliente solo ofrece autenticación/perfil.
+- Historial avanzado con rangos temporales/proveedor y dashboard estadístico.
+- Correos de verificación/recuperación, aviso/consentimientos finales y proveedor IA al final con presupuesto aprobado.
+- No hay cola externa ni tarea periódica: las operaciones reservadas se recuperan al consultar su endpoint, y expiraciones se normalizan al acceder.
+- Un futuro proveedor externo necesita timeout real menor al arrendamiento; el proveedor actual es simulado y no consume API.
+- Despliegue, cookies entre dominios y validación Android siguen pendientes.
+- Las alertas del árbol Expo/Metro siguen pendientes antes de publicar. La auditoría backend del 19 de noviembre de 2026 también reportó 5 vulnerabilidades transitivas (4 altas y 1 moderada); no se aplicó `audit fix --force` porque propone degradar Prisma a 6.12.0.

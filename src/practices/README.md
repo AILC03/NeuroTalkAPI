@@ -1,0 +1,35 @@
+# practices — sesiones y chat persistido
+
+## Archivos
+
+- `state.ts`: bloqueos de fila, pausa por inactividad, intervalos y finalización de CLOSING; constantes de 15 minutos y arrendamiento de respuesta de 60 segundos.
+- `service.ts`: creación idempotente, lista/detalle, mensajes, ejecución/reintento de respuestas, pausa/reanudación/cierre, borrado y resultado básico.
+- `routes.ts`: validación, autorización, respuestas HTTP y límite técnico de 60 envíos/reintentos por minuto por IP (una instancia).
+
+## Reglas implementadas
+
+- Cinco pendientes por usuario (ACTIVE/PAUSED/CLOSING), con bloqueo de User para creaciones concurrentes.
+- UUID de creación por usuario y UUID de envío por práctica. Repetir con otro contenido/configuración devuelve 409.
+- Snapshot inmutable de versión/contexto y proveedor SIMULATED fijado al crear.
+- Hasta 30 mensajes USER, 2,000 puntos Unicode; aviso persistente desde 25. Mensajes inmodificables.
+- Una operación pendiente por práctica. Secuencias calculadas bajo bloqueo; generación fuera de la transacción.
+- Pausa explícita/salida notificable y normalización de inactividad a 15 minutos al acceder. Duración por intervalos, sin pausa ni espera de feedback.
+- Cierre manual o al llegar a 30; CLOSING impide mensajes y termina tras respuesta/fallo.
+- Errores y vencimiento de operación recuperables, con identificador de intento para descartar respuestas tardías.
+- Borrado transaccional y cascadas; una respuesta tardía no reconstruye datos eliminados.
+
+## Contrato y recuperación
+
+Rutas bajo `/api/v1/practices`: crear/listar, `/:id`, mensajes, respuestas por operación, reintentar, pausar, reanudar, finalizar, resultado y eliminar. Ver `../../docs/api.md` para ejemplos.
+
+En modo simulado, POST de envío responde 202 después de intentar resolver la respuesta; usualmente ya estará READY. `latestReply` en el detalle permite identificar respuesta inicial/fallida. GET de una operación PENDING puede ejecutarla: esto recupera reservas que sobrevivieron a un reinicio. PROCESSING vencida pasa a FAILED y requiere reintento explícito; no hay cola externa ni worker periódico todavía.
+
+Una FAILED puede reintentarse mientras la práctica siga activa/pausada y no se haya aceptado un turno más reciente. READY devuelve su resultado sin duplicar. Prácticas completadas no admiten respuestas adicionales. Un timeout en proveedor externo no implica cobro exactamente una vez.
+
+## Listas y resultados
+
+Prácticas: cursor opaco con startedAt/UUID; filtros scope=unfinished, status, difficulty y scenarioId; límite 1–50. Mensajes: secuencia ascendente, cursor numérico y límite 1–50. Rangos temporales, filtro de proveedor y dashboard aún no están implementados.
+
+Resultado: métricas reales y aviso de feedback futuro; no inventa fortalezas. `feedbackStatus=NOT_AVAILABLE` para prácticas simuladas, incluso cerradas sin mensajes.
+
+Pruebas reales: `tests/practices.test.ts` cubre concurrencia de cupos/envíos, aviso/cierre, idempotencia, autorización, pausa/tiempo, fallos/reintentos, arrendamientos, borrado durante generación, snapshots y REST. No autorizar mediante UUID solamente: cada servicio verifica userId.
