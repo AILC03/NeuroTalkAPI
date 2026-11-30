@@ -34,9 +34,9 @@ test("purga de credenciales sobre PostgreSQL real", { skip: !url }, async (suite
       const usedOld = await token(new Date(now.getTime() + 86_400_000), old);
       const liveToken = await token(new Date(now.getTime() + 86_400_000));
 
-      const result = await purgeExpired(db, now);
-      assert.equal(result.sessions, 2);
-      assert.equal(result.tokens, 2);
+      // La purga es global y otras suites pueden invocarla en paralelo; se verifica por
+      // identificadores y no por conteos.
+      await purgeExpired(db, now);
 
       const ids = [oldSession.id, revokedOld.id, liveSession.id];
       const remainingSessions = await db.authSession.findMany({ where: { id: { in: ids } }, select: { id: true } });
