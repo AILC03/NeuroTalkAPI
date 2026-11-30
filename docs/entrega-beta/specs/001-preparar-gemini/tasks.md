@@ -59,7 +59,7 @@ para ajustar el timeout.
       **Hecho cuando:** la prueba de integración crea una práctica simulada y verifica
       `provider: "SIMULATED"` y `providerModel` nulo.
 
-- [ ] **T7. Documentación y plantilla de entorno.**
+- [x] **T7. Documentación y plantilla de entorno.**
       Documentar las variables nuevas en `.env.example` sin valores reales y actualizar
       `src/config/README.md`, `src/conversation/README.md` y `src/practices/README.md`.
       (RF: RF-2, RF-9)
