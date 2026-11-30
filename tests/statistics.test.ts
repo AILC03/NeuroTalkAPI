@@ -1,0 +1,84 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { createDatabase } from "../src/db/client.js";
+import { PracticeService } from "../src/practices/service.js";
+import { ScenarioService } from "../src/scenarios/service.js";
+import { seedScenarios } from "../src/scenarios/seed.js";
+import { StatisticsService } from "../src/statistics/service.js";
+
+const url = process.env.TEST_DATABASE_URL;
+test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
+  assert.ok(url);
+  assert.match(new URL(url).pathname, /_test$/i);
+  const db = createDatabase(url);
+  const ids: string[] = [];
+  try {
+    await seedScenarios(db);
+    const user = await db.user.create({ data: { email: `stats-${randomUUID()}@example.test`, displayName: "Prueba ficticia", passwordHash: "not-a-real-hash" } });
+    ids.push(user.id);
+    const scenarios = new ScenarioService(db);
+    const interview = (await scenarios.list({})).items.find((item) => item.title === "Entrevista de trabajo")!;
+
+    let now = new Date("2026-11-29T18:00:00.000Z");
+    const simulated = new PracticeService(db, undefined, () => now);
+    const real = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+      async generate() { return "Respuesta ficticia."; } }, () => now);
+    const statistics = new StatisticsService(db, () => now);
+
+    // Crea una práctica con `seconds` de actividad controlada y la finaliza.
+    const create = async (service: PracticeService, messages: number, seconds = 0) => {
+      const created = await service.create(user.id, {
+        clientRequestId: randomUUID(), scenarioId: interview.id, difficulty: "MEDIUM", customContext: {} });
+      for (let index = 0; index < messages; index += 1) {
+        await service.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: `Mensaje ${index}` });
+      }
+      now = new Date(now.getTime() + seconds * 1_000);
+      await service.finish(user.id, created.practice.id);
+      now = new Date(now.getTime() + 1_000);
+      return created.practice.id;
+    };
+
+    const clear = () => db.practiceSession.deleteMany({ where: { userId: { in: ids } } });
+
+    await suite.test("suma solo prácticas elegibles y calcula segundos sin pausas", async () => {
+      await clear();
+      await create(simulated, 1, 120);
+      // Práctica sin participación: no cuenta.
+      const empty = await simulated.create(user.id, { clientRequestId: randomUUID(), scenarioId: interview.id, difficulty: "EASY", customContext: {} });
+      await simulated.finish(user.id, empty.practice.id);
+      now = new Date(now.getTime() + 1_000);
+      await create(real, 1, 60);
+
+      const result = await statistics.get(user.id, { provider: "SIMULATED" });
+      assert.equal(result.provider, "SIMULATED");
+      assert.equal(result.totals.practices, 1);
+      assert.equal(result.totals.seconds, 120);
+      assert.equal(result.period.timeZone, "America/Tijuana");
+      assert.match(result.eligibleDefinition, /al menos un mensaje/);
+    });
+
+    await suite.test("excluye prácticas eliminadas y no mezcla proveedores", async () => {
+      await clear();
+      const removed = await create(simulated, 1, 30);
+      await db.practiceSession.delete({ where: { id: removed } });
+      await create(real, 1, 45);
+
+      const simulatedTotals = await statistics.get(user.id, { provider: "SIMULATED" });
+      const realTotals = await statistics.get(user.id, { provider: "GEMINI" });
+      assert.equal(simulatedTotals.totals.practices, 0);
+      assert.deepEqual(simulatedTotals.totals, { practices: 0, seconds: 0 });
+      assert.equal(realTotals.totals.practices, 1);
+      assert.equal(realTotals.totals.seconds, 45);
+    });
+
+    await suite.test("sin datos devuelve ceros y no inventa métricas", async () => {
+      const result = await statistics.get(user.id, { provider: "GEMINI", from: "2020-01-01", to: "2020-02-01" });
+      assert.deepEqual(result.totals, { practices: 0, seconds: 0 });
+    });
+  } finally {
+    await db.user.deleteMany({ where: { id: { in: ids } } });
+    await db.$disconnect();
+  }
+});
