@@ -312,6 +312,31 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       }
     });
 
+    await suite.test("filtros de historial por proveedor, fechas y feedback", async () => {
+      const real = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { return "Respuesta ficticia."; } });
+      const simulated = await service.create(user.id, input());
+      await service.send(user.id, simulated.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      await service.finish(user.id, simulated.practice.id);
+      const gemini = await real.create(user.id, input());
+      await real.send(user.id, gemini.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      await real.finish(user.id, gemini.practice.id);
+
+      const onlyGemini = await service.list(user.id, { provider: "GEMINI", limit: 20 });
+      assert.equal(onlyGemini.items.length, 1);
+      assert.equal(onlyGemini.items[0]!.id, gemini.practice.id);
+      assert.equal(onlyGemini.items[0]!.hasFeedback, false);
+
+      const profile = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { timeZone: true } });
+      const localToday = new Intl.DateTimeFormat("en-CA", { timeZone: profile.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const withRange = await service.list(user.id, { from: localToday, limit: 20 });
+      assert.ok(withRange.items.length >= 2);
+      const past = await service.list(user.id, { from: "2020-01-01", to: "2020-01-02", limit: 20 });
+      assert.equal(past.items.length, 0);
+      await assert.rejects(service.list(user.id, { from: "2026-05-02", to: "2026-05-01", limit: 20 }), { status: 400 });
+      await clear();
+    });
+
     await suite.test("rutas REST usan PostgreSQL y no exponen snapshot interno", async () => {
       const secret = "test-http-secret-at-least-32-characters";
       const auth = new AuthService(db, secret);

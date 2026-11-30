@@ -7,13 +7,16 @@ import { canonical, configurationSchema, parseCustomContext, snapshotSchema } fr
 import { SimulatedProvider, ProviderError, type ConversationProvider } from "../conversation/provider.js";
 import { completeClosing, endActivity, lockPractice, normalize, pendingReplies, REPLY_LEASE_MS, unfinished, type Tx } from "./state.js";
 import { CONSECUTIVE_FALLBACK_LIMIT, PROMPT_HISTORY_LIMIT } from "../config/limits.js";
+import { parseRange } from "../statistics/time.js";
 import type { ProviderFailure } from "../conversation/provider.js";
 
 const viewInclude = { activities: true, _count: { select: { messages: true } },
+  feedback: { select: { id: true } },
   replyOperations: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true, errorCode: true, provider: true, fallbackReason: true } } } satisfies Prisma.PracticeSessionInclude;
 type PracticeView = Prisma.PracticeSessionGetPayload<{ include: typeof viewInclude }>;
 type CreateInput = { clientRequestId: string; scenarioId: string; difficulty: "EASY" | "MEDIUM" | "HARD"; customContext: Record<string, string> };
-export type ListInput = { scope?: "unfinished"; status?: "ACTIVE" | "PAUSED" | "CLOSING" | "COMPLETED"; difficulty?: "EASY" | "MEDIUM" | "HARD"; scenarioId?: string; limit: number; cursor?: string };
+export type ListInput = { scope?: "unfinished"; status?: "ACTIVE" | "PAUSED" | "CLOSING" | "COMPLETED"; difficulty?: "EASY" | "MEDIUM" | "HARD"; scenarioId?: string;
+  provider?: "SIMULATED" | "GEMINI"; from?: string; to?: string; limit: number; cursor?: string };
 
 function conflict(code: string, message: string): never { throw new AppError(409, code, message); }
 
@@ -44,7 +47,7 @@ export class PracticeService {
       difficulty: row.difficulty, provider: row.provider, providerModel: row.providerModel, status: row.status, customContext: row.customContext,
       userMessageCount: row.userMessageCount, messageCount: row._count.messages, remainingUserMessages: 30 - row.userMessageCount,
       limitWarning: row.userMessageCount >= 25, practiceDurationSeconds: seconds, feedbackStatus: row.feedbackStatus,
-      fallbackMode: row.fallbackMode,
+      fallbackMode: row.fallbackMode, hasFeedback: row.feedback !== null,
       latestReply: row.replyOperations[0] ?? null,
       startedAt: row.startedAt, pausedAt: row.pausedAt, finishedAt: row.finishedAt, pauseReason: row.pauseReason, finishReason: row.finishReason };
   }
@@ -102,9 +105,17 @@ export class PracticeService {
       try { after = z.object({ id: z.uuid(), startedAt: z.iso.datetime() }).strict().parse(JSON.parse(Buffer.from(input.cursor, "base64url").toString())); }
       catch { throw new AppError(400, "INVALID_CURSOR", "Cursor inválido."); }
     }
+    // El rango se interpreta en la zona horaria del perfil, no en UTC.
+    let range: { from: Date; to: Date } | undefined;
+    if (input.from || input.to) {
+      const profile = await this.db.user.findUniqueOrThrow({ where: { id: userId }, select: { timeZone: true } });
+      range = parseRange({ from: input.from, to: input.to, timeZone: profile.timeZone });
+    }
     const rows = await this.db.practiceSession.findMany({ where: {
       userId, status: input.scope === "unfinished" ? { in: [...unfinished] } : input.status,
-      difficulty: input.difficulty, ...(input.scenarioId ? { scenarioVersion: { scenarioId: input.scenarioId } } : {}),
+      difficulty: input.difficulty, provider: input.provider,
+      ...(range ? { startedAt: { gte: range.from, lt: range.to } } : {}),
+      ...(input.scenarioId ? { scenarioVersion: { scenarioId: input.scenarioId } } : {}),
       ...(after ? { OR: [{ startedAt: { lt: new Date(after.startedAt) } }, { startedAt: new Date(after.startedAt), id: { lt: after.id } }] } : {}),
     }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], take: input.limit + 1, include: viewInclude });
     const page = rows.slice(0, input.limit);

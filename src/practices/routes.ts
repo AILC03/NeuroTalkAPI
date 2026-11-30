@@ -24,6 +24,8 @@ export function createPracticeRoutes(service: PracticeService, auth: AuthApi) {
   router.get("/", async (req, res) => {
     const input = parseInput(z.object({ scope: z.literal("unfinished").optional(),
       status: z.enum(["ACTIVE", "PAUSED", "CLOSING", "COMPLETED"]).optional(), difficulty: difficulty.optional(), scenarioId: uuid.optional(),
+      provider: z.enum(["SIMULATED", "GEMINI"]).optional(),
+      from: z.string().max(40).optional(), to: z.string().max(40).optional(),
       limit: pageLimit, cursor: z.string().max(512).optional() }).strict()
       .refine((value) => !(value.scope && value.status)), req.query);
     res.json(await service.list(res.locals.identity.userId, input));
