@@ -12,7 +12,7 @@ export interface ConversationInput {
 }
 
 /** Motivos cerrados de fallo del proveedor; nunca se propaga el mensaje original. */
-export type ProviderFailure = "QUOTA" | "RATE_LIMIT" | "TIMEOUT" | "EMPTY" | "BLOCKED" | "ERROR";
+export type ProviderFailure = "QUOTA" | "RATE_LIMIT" | "TIMEOUT" | "EMPTY" | "BLOCKED" | "INVALID_OUTPUT" | "ERROR";
 
 export class ProviderError extends Error {
   constructor(readonly reason: ProviderFailure) {
