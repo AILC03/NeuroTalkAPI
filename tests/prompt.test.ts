@@ -46,6 +46,13 @@ test("una ventana que empieza con el personaje se recorta hasta el turno del usu
   assert.deepEqual(recentHistory([{ role: "ASSISTANT", content: "solo personaje" }]), []);
 });
 
+test("sin historial se envía un turno inicial para que el personaje empiece", () => {
+  const contents = buildContents(input([]));
+  assert.equal(contents.length, 1);
+  assert.equal(contents[0]!.role, "user");
+  assert.match(contents[0]!.parts[0]!.text, /Inicia la conversación/);
+});
+
 test("el contenido enviado usa los roles del proveedor y no incluye identidad", () => {
   const contents = buildContents(input([
     { role: "USER", content: "Hola, soy Ana y mi correo es ana@example.test" },

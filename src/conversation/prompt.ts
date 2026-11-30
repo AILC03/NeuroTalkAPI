@@ -56,7 +56,13 @@ export function recentHistory(messages: HistoryMessage[], limit = PROMPT_HISTORY
 }
 
 export function buildContents(input: PromptInput): GeminiContent[] {
-  return recentHistory(input.history).map((message) => ({
+  const window = recentHistory(input.history);
+  // Escenario que inicia con el personaje: el proveedor necesita un turno de usuario
+  // para generar la primera intervención.
+  if (!window.length) {
+    return [{ role: "user", parts: [{ text: "Inicia la conversación con tu primera intervención, sin explicar la dinámica." }] }];
+  }
+  return window.map((message) => ({
     role: message.role === "USER" ? "user" : "model",
     parts: [{ text: message.content }],
   }));
