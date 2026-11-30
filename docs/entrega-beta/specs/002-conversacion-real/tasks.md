@@ -76,7 +76,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** las pruebas REST verifican los campos y que el cliente puede
       distinguir respuestas reales de respaldo.
 
-- [ ] **T9. Documentación del contrato.**
+- [x] **T9. Documentación del contrato.**
       Actualizar `docs/api.md`, `src/conversation/README.md`, `src/practices/README.md`
       y `docs/registro-desarrollo.md` con el comportamiento real, límites y motivos de
       respaldo.
@@ -84,7 +84,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** la documentación coincide con el contrato probado y no incluye
       claves ni conversaciones.
 
-- [ ] **T10. Verificación de la etapa.**
+- [x] **T10. Verificación de la etapa.**
       Ejecutar typecheck, pruebas, build y `prisma validate`; comprobar los límites de
       turnos, pausa, cierre y borrado con proveedor real simulado en pruebas.
       (RF: RF-11, RF-12, RF-15, RF-20)
