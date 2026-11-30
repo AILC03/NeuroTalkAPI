@@ -1,5 +1,27 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 3: retroalimentación estructurada
+
+### Implementación
+
+- `src/feedback/`: rúbrica `beta-1`, prompt con esquema JSON, validación con evidencia literal, adaptador de Gemini con salida estructurada, servicio de estados y rutas.
+- El feedback se solicita manualmente sobre una práctica `COMPLETED` con proveedor real y al menos tres mensajes del usuario; con menos queda `INSUFFICIENT` sin llamar al proveedor.
+- Cada fortaleza y cada aspecto por practicar cita una frase que debe existir en los mensajes del usuario; si no se verifica, la salida se rechaza como `INVALID_OUTPUT`.
+- Bloqueo del proveedor y salida inválida no se sustituyen por texto simulado.
+- Repetición, concurrencia y reintento no crean un segundo resultado visible; `Feedback.sessionId` es único.
+- `strengths` y `practiceAreas` pasan a JSONB con evidencia y se añade `fallbackUsed`; la tabla estaba vacía.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 82 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales al proveedor.
+- Cobertura nueva: validación de salida y evidencia, adaptador con transporte falso, elegibilidad, `INSUFFICIENT`, `READY`, repetición sin nueva llamada, concurrencia, fallo/reintento, `BLOCKED`, `fallbackUsed`, cascada y REST con autorización.
+
+### Pendiente
+
+- Prueba manual de un feedback real con consumo registrado.
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
 ## 2026-11-29 — Etapa 2: conversación real con Gemini
 
 ### Proveedor

@@ -104,11 +104,13 @@ Conflictos específicos: `PRACTICE_LIMIT_REACHED`, `PRACTICE_PAUSED`, `PRACTICE_
 
 | Método y ruta | Resultado |
 | --- | --- |
-| GET `/practices/:id/result` | Métricas reales y feedback con estado; en Avance 2 devuelve aviso de no disponibilidad |
-| POST `/practices/:id/feedback` | Solo COMPLETED/GEMINI; reservar si aún no solicitado → 202; insuficiente → estado INSUFFICIENT; listo → resultado existente |
-| POST `/practices/:id/feedback/retry` | Solo FAILED y práctica elegible → 202; no crea segundo feedback visible |
+| GET `/practices/:id/result` | Métricas reales y `feedback` cuando existe; si no, `notice` con el estado |
+| POST `/practices/:id/feedback` | Solo COMPLETED/GEMINI; reserva → 202; `READY` existente → 200; `INSUFFICIENT` → 200; no finalizada o simulada → 409 |
+| POST `/practices/:id/feedback/retry` | Solo desde `FAILED` → 202; sin fallo previo → 409 `FEEDBACK_NOT_RETRYABLE` |
 | GET `/practices?status=COMPLETED&difficulty=MEDIUM&scenarioId=...&from=...&to=...` | Historial paginado; filtros implementados en Beta |
 | GET `/statistics?provider=SIMULATED&from=...&to=...` | Métricas propias, zona horaria y definición del período; modo explícito para no mezclar |
+
+Feedback: `{summary, strengths:[{text,evidence}], practiceAreas:[{text,evidence}], suggestion, fallbackUsed, model, rubricVersion}`. Cada `evidence` es una cita literal de un mensaje del usuario; si no se verifica, la generación falla con `INVALID_OUTPUT`. Motivos de fallo: `QUOTA`, `RATE_LIMIT`, `TIMEOUT`, `INVALID_OUTPUT`, `BLOCKED`, `ERROR`.
 
 Intervalo temporal propuesto `[from,to)`. Respuesta de estadísticas con conteo finalizado elegible, segundos de práctica, actividad por día, distribución por categoría/dificultad y escenario frecuente. Sin datos → ceros, listas vacías y escenario frecuente `null`, no porcentajes inventados. Empates se presentan como tales o con orden estable documentado.
 

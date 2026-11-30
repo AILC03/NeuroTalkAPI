@@ -31,7 +31,7 @@ erDiagram
 | PracticeActivity | Intervalo de tiempo abierto/cerrado de práctica; no es telemetría de teclado |
 | Message | Rol USER/ASSISTANT, texto, secuencia, ID de envío cliente para USER y vínculo único a operación para respuesta ASSISTANT |
 | ReplyOperation | Respuesta pendiente/en proceso/lista/fallida; vínculo único a un USER o mensaje inicial, ID de intento y vencimiento; modelo/prompt/tokens opcionales |
-| Feedback | Un resultado visible por práctica; resumen, listas de fortalezas/aspectos y recomendación; versiones/modelo y momento de generación |
+| Feedback | Un resultado visible por práctica; resumen, fortalezas y aspectos con evidencia literal verificada, recomendación, condición de respaldo y versiones/modelo |
 
 `scenarioSnapshot` contiene la configuración efectiva completa al iniciar (incluye versión, comportamiento por dificultad y versión de guion/prompt). `customContext` solo campos permitidos por escenario; validar con esquema de entrada. JSON no significa entrada arbitraria confiable. Las instantáneas no se devuelven completas al cliente si contienen instrucciones internas.
 

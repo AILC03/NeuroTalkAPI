@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { createApp } from "./app.js";
 import { createConversationProvider } from "./conversation/select.js";
+import { GeminiFeedbackProvider } from "./feedback/gemini.js";
+import { FeedbackService } from "./feedback/service.js";
 import { describeStartupError, parseEnv } from "./config/env.js";
 import { createDatabase } from "./db/client.js";
 import { AuthService } from "./auth/service.js";
@@ -13,7 +15,12 @@ try {
   const provider = createConversationProvider(config);
   const db = config.DATABASE_URL ? createDatabase(config.DATABASE_URL) : undefined;
   const auth = db && config.JWT_ACCESS_SECRET ? new AuthService(db, config.JWT_ACCESS_SECRET) : undefined;
-  const modules = db ? { scenarios: new ScenarioService(db), practices: new PracticeService(db, provider) } : undefined;
+  // Sin proveedor real no se genera feedback: el resultado explica NOT_AVAILABLE.
+  const feedbackProvider = config.CONVERSATION_PROVIDER === "GEMINI" && config.GEMINI_API_KEY && config.GEMINI_MODEL
+    ? new GeminiFeedbackProvider({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL, timeoutMs: config.GEMINI_TIMEOUT_MS })
+    : null;
+  const feedback = db ? new FeedbackService(db, feedbackProvider) : undefined;
+  const modules = db ? { scenarios: new ScenarioService(db), practices: new PracticeService(db, provider), feedback } : undefined;
   const server = createApp(config, auth, modules).listen(config.PORT, "0.0.0.0", () => {
     console.info(JSON.stringify({ event: "server_started", port: config.PORT, mode: config.CONVERSATION_PROVIDER }));
   });
