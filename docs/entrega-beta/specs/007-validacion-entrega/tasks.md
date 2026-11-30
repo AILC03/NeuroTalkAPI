@@ -9,19 +9,22 @@ cuyo resultado queda en la evidencia.
 
 ---
 
-- [ ] **T1. Verificación local completa.**
+- [x] **T1. Verificación local completa.**
       Ejecutar typecheck, build, `prisma validate`, suite completa con `TEST_DATABASE_URL`
       y auditoría; revisar que `.env` y secretos no estén versionados.
       (RF: RF-1, RF-2, RF-3)
       **Hecho cuando:** todas las pruebas pasan sin omisiones y la auditoría coincide con
       las tres alertas documentadas.
 
-- [ ] **T2. Aplicar migraciones a Supabase.**
+- [x] **T2. Aplicar migraciones a Supabase.**
       Ejecutar `npm run db:migrate` con la conexión de sesión y verificar las seis
       migraciones y la conservación de prácticas existentes.
       (RF: RF-4, RF-5, RF-6)
       **Hecho cuando:** `_prisma_migrations` lista las seis aplicadas y las prácticas
       mantienen su proveedor.
+      *Completada el 29 de noviembre de 2026:* siete migraciones aplicadas con la conexión
+      de sesión; enum `SIMULATED`/`GEMINI`, columnas nuevas presentes y las dos prácticas
+      existentes conservan `SIMULATED`.
 
 - [ ] **T3. Confirmar configuración de Render.**
       Revisar con el responsable que las variables de Gemini, correo, `TRUST_PROXY`,
