@@ -2,7 +2,11 @@
 
 `env.ts` valida variables mediante Zod y devuelve `AppConfig`; no lee ni escribe credenciales en logs. `server.ts` carga `.env` antes de usarlo.
 
-`limits.ts` contiene constantes de tiempo compartidas entre configuración y dominio. Hoy define `REPLY_LEASE_MS = 150_000`, el arrendamiento de una operación de respuesta; `practices/state.ts` lo reexporta para no duplicar el valor. Cualquier timeout de proveedor debe quedar por debajo de esa cifra.
+`limits.ts` contiene constantes de tiempo compartidas entre configuración y dominio:
+
+- `REPLY_LEASE_MS = 150_000`: arrendamiento de una operación de respuesta; `practices/state.ts` lo reexporta para no duplicar el valor. Cualquier timeout de proveedor debe quedar por debajo.
+- `PROMPT_HISTORY_LIMIT = 20`: turnos recientes enviados al proveedor en cada solicitud.
+- `MAX_REPLY_CHARS = 2_000`: máximo de una respuesta del modelo, en puntos Unicode.
 
 ## Variables
 
