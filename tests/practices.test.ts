@@ -14,6 +14,7 @@ import { AuthService } from "../src/auth/service.js";
 import { signAccess } from "../src/auth/security.js";
 import { createApp } from "../src/app.js";
 import { parseEnv } from "../src/config/env.js";
+import { REPLY_LEASE_MS } from "../src/config/limits.js";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -195,7 +196,7 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const practice = (await recoverable.create(user.id, input(teacher.id))).practice;
       const task = recoverable.send(user.id, practice.id, { clientMessageId: randomUUID(), content: "Mi duda" });
       await entered.promise;
-      now = new Date(now.getTime() + 61_000);
+      now = new Date(now.getTime() + REPLY_LEASE_MS + 1_000);
       const expired = await recoverable.get(user.id, practice.id);
       assert.equal(expired.latestReply?.status, "FAILED");
       await recoverable.retry(user.id, practice.id, expired.latestReply!.id);

@@ -2,7 +2,7 @@
 
 ## Archivos
 
-- `state.ts`: bloqueos de fila, pausa por inactividad, intervalos y finalización de CLOSING; constantes de 15 minutos y arrendamiento de respuesta de 60 segundos.
+- `state.ts`: bloqueos de fila, pausa por inactividad, intervalos y finalización de CLOSING; constantes de 15 minutos y reexportación del arrendamiento de respuesta (150 segundos) definido en `config/limits.ts`.
 - `service.ts`: creación idempotente, lista/detalle, mensajes, ejecución/reintento de respuestas, pausa/reanudación/cierre, borrado y resultado básico.
 - `routes.ts`: validación, autorización, respuestas HTTP y límite técnico de 60 envíos/reintentos por minuto por IP (una instancia).
 
