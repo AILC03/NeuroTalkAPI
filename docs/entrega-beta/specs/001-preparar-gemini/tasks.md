@@ -83,6 +83,9 @@ para ajustar el timeout.
       (RF: RF-11)
       **Hecho cuando:** la cuota consta por escrito y la fecha corresponde a la
       consulta real en el panel.
+      *Parcial:* se registró la cuota de **Gemini 3.5 Flash Lite** (15 RPM, 250 000
+      TPM, 500 RPD) el 29 de noviembre de 2026. Falta confirmar la fila de
+      `gemini-3.8-flash` o decidir el cambio de modelo.
 
 - [ ] **T10. Aplicar la migración a Supabase.**
       Ejecutar las migraciones pendientes con la conexión de sesión al integrar la Beta
