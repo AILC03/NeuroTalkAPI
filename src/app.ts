@@ -36,7 +36,7 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenari
   app.use(cookieParser());
   // Liveness únicamente: todavía no certifica conexión con PostgreSQL.
   app.get("/api/v1/health", (_req, res) => {
-    res.json({ status: "ok", service: "neurotalk-api", mode: "SIMULATED" });
+    res.json({ status: "ok", service: "neurotalk-api", mode: config.CONVERSATION_PROVIDER });
   });
   if (auth) app.use("/api/v1", createAuthRoutes(auth, config));
   else app.use(["/api/v1/auth", "/api/v1/users"], (_req, _res, next) => {

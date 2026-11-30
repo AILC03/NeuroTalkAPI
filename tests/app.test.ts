@@ -9,13 +9,23 @@ import { errorHandler } from "../src/http/errors.js";
 
 const app = createApp(parseEnv({ NODE_ENV: "test" }));
 
-test("health es liveness, identifica simulación y no expone secretos", async () => {
+test("health es liveness, identifica el proveedor activo y no expone secretos", async () => {
   const response = await request(app).get("/api/v1/health").expect(200);
   assert.deepEqual(response.body, { status: "ok", service: "neurotalk-api", mode: "SIMULATED" });
   assert.equal(response.headers["x-powered-by"], undefined);
   assert.ok(response.headers["x-content-type-options"]);
   assert.match(String(response.headers["x-request-id"]), /^[0-9a-f-]{36}$/);
   assert.equal(response.headers["cache-control"], "no-store");
+});
+
+test("health informa el proveedor real sin exponer clave ni modelo", async () => {
+  const real = createApp(parseEnv({ NODE_ENV: "test", CONVERSATION_PROVIDER: "GEMINI",
+    GEMINI_API_KEY: "clave-ficticia-de-prueba", GEMINI_MODEL: "gemini-3.8-flash" }));
+  const response = await request(real).get("/api/v1/health").expect(200);
+  assert.deepEqual(response.body, { status: "ok", service: "neurotalk-api", mode: "GEMINI" });
+  const serialized = JSON.stringify(response.body);
+  assert.equal(serialized.includes("clave-ficticia"), false);
+  assert.equal(serialized.includes("gemini-3.8-flash"), false);
 });
 
 test("ruta inexistente devuelve error estándar con ID generado por servidor", async () => {
