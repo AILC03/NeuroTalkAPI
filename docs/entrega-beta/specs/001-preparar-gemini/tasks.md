@@ -5,7 +5,8 @@ marcarla. Referencia: [plan](plan.md) y [spec](spec.md).
 
 **Entrega:** cada tarea se cierra con un commit propio en la rama `dev`, con el
 código, sus pruebas y la documentación afectada. `main` permanece como rama de
-producción hasta terminar la Beta.
+producción hasta terminar la Beta; las migraciones de todas las etapas se aplican a
+Supabase al integrar en `main`.
 
 **Decisión aplicada:** `GEMINI_TIMEOUT_MS` queda configurable por entorno con valor
 predeterminado 120 000 ms, para cumplir RF-2 sin depender de un despliegue de código
@@ -66,11 +67,27 @@ para ajustar el timeout.
       **Hecho cuando:** la documentación describe el modo real como no implementado
       todavía y no contiene claves ni valores reales.
 
-- [ ] **T8. Cierre de la etapa.**
-      Ejecutar typecheck, pruebas, build y `prisma validate`; aplicar la migración a
-      desarrollo y a Supabase con la conexión de sesión; registrar en
-      `docs/entrega-beta/pendientes-beta.md` la cuota gratuita observada en AI Studio
-      con fecha.
-      (RF: RF-7, RF-11)
-      **Hecho cuando:** todas las verificaciones se ejecutan realmente, la migración
-      está aplicada en ambos entornos y la cuota queda anotada sin credenciales.
+- [x] **T8. Verificación local de la etapa.**
+      Ejecutar typecheck, pruebas, build y `prisma validate`, y comprobar el arranque
+      simulado y el rechazo del modo real sin adaptador.
+      (RF: RF-3, RF-5, RF-12)
+      **Hecho cuando:** todas las verificaciones se ejecutan realmente y la suite queda
+      en verde sin omisiones.
+      *Ejecutado:* typecheck correcto, 40 pruebas aprobadas, build correcto,
+      `prisma validate` válido, health `SIMULATED` en arranque real y salida con código
+      1 al pedir `GEMINI`.
+
+- [ ] **T9. Registrar la cuota gratuita.**
+      Anotar en `docs/entrega-beta/pendientes-beta.md` los límites observados en AI
+      Studio para `gemini-3.8-flash` (RPM, TPM y RPD) con fecha, sin credenciales.
+      (RF: RF-11)
+      **Hecho cuando:** la cuota consta por escrito y la fecha corresponde a la
+      consulta real en el panel.
+
+- [ ] **T10. Aplicar la migración a Supabase.**
+      Ejecutar las migraciones pendientes con la conexión de sesión al integrar la Beta
+      en `main`, no antes. Decisión del responsable: las migraciones de la Beta viajan
+      con el merge final.
+      (RF: RF-7)
+      **Hecho cuando:** Supabase lista las migraciones aplicadas y la API desplegada
+      responde con el esquema actualizado.
