@@ -50,7 +50,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** las pruebas verifican los tres rechazos, la salida en texto
       plano y que `BLOCKED` no produce respuesta simulada.
 
-- [ ] **T6. Activar el proveedor real en el arranque.**
+- [x] **T6. Activar el proveedor real en el arranque.**
       `select.ts` devuelve `GeminiProvider` cuando el proveedor es `GEMINI`, usando
       clave, modelo y timeout de la configuración; retirar el fallo de "no
       implementado" y conservar el error si falta configuración.
