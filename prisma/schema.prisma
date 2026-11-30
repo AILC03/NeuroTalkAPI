@@ -113,6 +113,7 @@ model AuthActionToken {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, purpose])
+  @@index([userId, purpose, usedAt])
 }
 
 model UserConsent {
