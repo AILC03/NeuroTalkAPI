@@ -36,8 +36,8 @@ solicitud al proveedor por intento.
 
 ### Elegibilidad
 
-- **RF-1:** EL SISTEMA generará feedback automáticamente cuando una práctica propia
-  pase a estado `COMPLETED`, sin requerir una acción adicional del usuario.
+- **RF-1:** EL SISTEMA permitirá solicitar feedback solo sobre una práctica propia en
+  estado `COMPLETED`, mediante una acción explícita del usuario.
 - **RF-2:** SI la práctica tiene menos de tres mensajes `USER`, ENTONCES EL SISTEMA
   quedará en estado `INSUFFICIENT` sin llamar al proveedor.- **RF-3:** SI la práctica se creó con proveedor `SIMULATED`, ENTONCES EL SISTEMA
   mantendrá `NOT_AVAILABLE` y no generará feedback real.
@@ -49,7 +49,7 @@ solicitud al proveedor por intento.
 
 ### Generación
 
-- **RF-6:** CUANDO la práctica alcance `COMPLETED` y sea elegible, EL SISTEMA enviará
+- **RF-6:** CUANDO se solicite feedback de una práctica elegible, EL SISTEMA enviará
   al proveedor el objetivo del escenario, la dificultad y los mensajes `USER` junto con
   las respuestas necesarias para dar contexto.
 - **RF-7:** EL SISTEMA no enviará correo, nombre, zona horaria ni identificadores del
@@ -70,12 +70,12 @@ solicitud al proveedor por intento.
 - **RF-13:** EL SISTEMA expondrá los estados `NOT_REQUESTED`, `NOT_AVAILABLE`,
   `PENDING`, `PROCESSING`, `READY`, `FAILED` e `INSUFFICIENT`, y no confundirá el cierre
   de la práctica con la disponibilidad del feedback.
-- **RF-14:** CUANDO la práctica ya tenga un resultado `READY`, EL SISTEMA no volverá a
-  llamar al proveedor ni aceptará regenerarlo.
+- **RF-14:** CUANDO se repita la solicitud con un resultado `READY`, EL SISTEMA
+  devolverá el resultado existente sin volver a llamar al proveedor.
 - **RF-15:** CUANDO dos solicitudes concurrentes lleguen para la misma práctica, EL
   SISTEMA generará como máximo un resultado mediante reserva y arrendamiento.
-- **RF-23:** CUANDO la práctica se cierre con una respuesta pendiente, EL SISTEMA
-  iniciará el feedback solo después de alcanzar `COMPLETED`, sin bloquear el cierre.
+- **RF-23:** SI la práctica aún no está en `COMPLETED`, ENTONCES EL SISTEMA rechazará
+  la solicitud con 409 sin llamar al proveedor.
 - **RF-24:** EL SISTEMA expondrá el estado del feedback en el detalle y en el
   resultado, para que el cliente consulte hasta `READY` sin bloquear la pantalla.
 - **RF-16:** SI la generación falla por error técnico, timeout, cuota agotada o salida
@@ -135,34 +135,33 @@ solicitud al proveedor por intento.
 
 - Todos los RF cubiertos por al menos una prueba automatizada y la suite en verde.
 - Una práctica real de la etapa 2 genera feedback válido, con evidencia verificada y sin
-  diagnósticos, en una sola solicitud y sin acción del usuario.
+  diagnósticos, en una sola solicitud.
 - Repetición, concurrencia y reintento no producen dos resultados visibles.
 - Una práctica con menos de tres mensajes `USER` queda `INSUFFICIENT` sin costo.
-- El cierre no se bloquea mientras el feedback está `PENDING`.
+- Solicitar feedback antes de `COMPLETED` se rechaza sin llamar al proveedor.
 - Una prueba manual real registra modelo, duración y consumo observado.
 
 ## Decisiones acordadas con el responsable
 
 | Tema | Decisión |
 | --- | --- |
-| Momento de generación | Automático al pasar la práctica a `COMPLETED` |
+| Momento de generación | Manual: el usuario lo solicita sobre una práctica `COMPLETED` |
 | Evidencia | Campo aparte por observación, verificable contra los mensajes del usuario |
 | Prácticas con respaldo | Se permite feedback, registrando que parte de la conversación fue simulada |
-| Costo por práctica | Una solicitud al proveedor, además de las respuestas del chat |
+| Costo por práctica | Una solicitud al proveedor solo cuando se solicita el feedback |
 | Regeneración | Prohibida: un resultado `READY` no se reescribe |
 
 ## Dudas abiertas
 
 - Ninguna pendiente de decisión del responsable.
 
-## Impacto del feedback automático
+## Impacto de la generación manual
 
-- Cada práctica finalizada con al menos tres mensajes `USER` consume **una solicitud**
-  del nivel gratuito aunque el usuario no abra el resultado.
+- Cada solicitud de feedback consume **una** solicitud del nivel gratuito.
 - Con 500 solicitudes diarias y prácticas de 30 turnos, el límite práctico sigue siendo
   de unas 16 prácticas completas al día.
-- El cierre no espera al proveedor: la práctica queda `COMPLETED` y el feedback avanza
-  en `PENDING`/`PROCESSING`.
+- La práctica se cierra sin esperar al proveedor; el feedback avanza en
+  `PENDING`/`PROCESSING` tras la solicitud.
 - Si la generación falla, el resultado muestra `FAILED` y permite reintento; la
   práctica permanece cerrada.
 
