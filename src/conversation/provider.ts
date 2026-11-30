@@ -1,4 +1,5 @@
 import type { ScenarioSnapshot } from "../scenarios/configuration.js";
+import type { HistoryMessage } from "./prompt.js";
 
 export interface ConversationInput {
   snapshot: ScenarioSnapshot;
@@ -6,6 +7,8 @@ export interface ConversationInput {
   difficulty: "EASY" | "MEDIUM" | "HARD";
   userTurn: number;
   sourceText: string | null;
+  /** Turnos recientes; el simulador no los necesita, el proveedor real sí. */
+  history?: HistoryMessage[];
 }
 
 export interface ConversationProvider {

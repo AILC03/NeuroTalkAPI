@@ -33,7 +33,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** las pruebas verifican ventana, orden y ausencia de datos
       personales.
 
-- [ ] **T4. Adaptador REST con timeout y clasificación de errores.**
+- [x] **T4. Adaptador REST con timeout y clasificación de errores.**
       Crear `src/conversation/gemini.ts` con `fetch` inyectable, `AbortSignal`,
       normalización de la respuesta y motivos `QUOTA`, `RATE_LIMIT`, `TIMEOUT`,
       `EMPTY`, `BLOCKED`, `ERROR`. El bloqueo de seguridad se propaga como fallo, no
