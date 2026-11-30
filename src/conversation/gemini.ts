@@ -2,37 +2,12 @@ import type { ConversationInput, ConversationProvider } from "./provider.js";
 import { ProviderError, type ProviderFailure } from "./provider.js";
 import { buildGeminiRequest } from "./prompt.js";
 import { sanitizeReply } from "./reply.js";
+import { createGeminiClient, type GeminiClientOptions, type GeminiTransport } from "./geminiClient.js";
 
 export { ProviderError };
-export type { ProviderFailure };
+export type { ProviderFailure, GeminiTransport };
 
-/**
- * Contrato del transporte HTTP del proveedor. Se inyecta para que las pruebas
- * verifiquen estados, timeouts y respuestas inválidas sin salir a la red ni
- * consumir cuota.
- */
-export type GeminiTransport = (input: string, init: RequestInit) => Promise<Response>;
-
-export interface GeminiProviderOptions {
-  apiKey: string;
-  model: string;
-  timeoutMs: number;
-  transport?: GeminiTransport;
-}
-
-const endpoint = "https://generativelanguage.googleapis.com/v1beta/models";
-
-function isAbort(error: unknown) {
-  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
-}
-
-function classifyStatus(status: number, body: string): ProviderFailure {
-  if (status === 429) return /quota|daily|per day|billing/i.test(body) ? "QUOTA" : "RATE_LIMIT";
-  if (status === 400 || status === 403) {
-    return /safety|blocked|prohibited|policy/i.test(body) ? "BLOCKED" : "ERROR";
-  }
-  return "ERROR";
-}
+export type GeminiProviderOptions = GeminiClientOptions;
 
 interface GeminiResponse {
   candidates?: Array<{
@@ -50,15 +25,15 @@ function extractText(payload: GeminiResponse) {
 }
 
 /**
- * Adaptador de Gemini. Falla con un motivo normalizado; la política de respaldo
- * pertenece a `practices`, no al proveedor.
+ * Adaptador de Gemini para conversación. Falla con un motivo normalizado; la
+ * política de respaldo pertenece a `practices`, no al proveedor.
  */
 export class GeminiProvider implements ConversationProvider {
   readonly name = "GEMINI" as const;
-  private readonly transport: GeminiTransport;
+  private readonly request: ReturnType<typeof createGeminiClient>;
 
   constructor(private readonly options: GeminiProviderOptions) {
-    this.transport = options.transport ?? ((input, init) => fetch(input, init));
+    this.request = createGeminiClient(options);
   }
 
   get model() { return this.options.model; }
@@ -71,26 +46,7 @@ export class GeminiProvider implements ConversationProvider {
       history: input.history ?? [],
     });
     if (!payload.contents.length) throw new ProviderError("EMPTY");
-
-    let response: Response;
-    try {
-      response = await this.transport(`${endpoint}/${encodeURIComponent(this.options.model)}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": this.options.apiKey },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-      });
-    } catch (error) {
-      throw new ProviderError(isAbort(error) ? "TIMEOUT" : "ERROR");
-    }
-
-    if (!response.ok) {
-      // Se lee el cuerpo solo para clasificar; nunca se propaga ni se registra.
-      const body = await response.text().catch(() => "");
-      throw new ProviderError(classifyStatus(response.status, body));
-    }
-
-    const parsed = await response.json().catch(() => { throw new ProviderError("ERROR"); });
+    const parsed = await this.request(payload);
     return sanitizeReply(extractText(parsed as GeminiResponse));
   }
 }
