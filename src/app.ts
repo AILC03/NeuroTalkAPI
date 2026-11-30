@@ -11,8 +11,14 @@ import type { ScenarioService } from "./scenarios/service.js";
 import { createScenarioRoutes } from "./scenarios/routes.js";
 import type { PracticeService } from "./practices/service.js";
 import { createPracticeRoutes } from "./practices/routes.js";
+import type { FeedbackService } from "./feedback/service.js";
+import { createFeedbackRoutes } from "./feedback/routes.js";
 
-export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenarios: ScenarioService; practices: PracticeService }) {
+export function createApp(config: AppConfig, auth?: AuthApi, modules?: {
+  scenarios: ScenarioService;
+  practices: PracticeService;
+  feedback?: FeedbackService | null;
+}) {
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -44,6 +50,7 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenari
   });
   if (auth && modules) {
     app.use("/api/v1/scenarios", createScenarioRoutes(modules.scenarios, auth));
+    app.use("/api/v1/practices", createFeedbackRoutes(modules.feedback ?? null, auth));
     app.use("/api/v1/practices", createPracticeRoutes(modules.practices, auth));
   }
   app.use((_req, _res, next) => {

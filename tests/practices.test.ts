@@ -186,7 +186,7 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const next = await service.messages(user.id, practice.id, 10, Number(page.nextCursor));
       assert.equal(page.items.length, 10); assert.equal(next.items[0]!.sequence, 11);
       const result = await service.result(user.id, practice.id);
-      assert.equal(result.feedback, null); assert.match(result.notice, /siguiente versión/);
+      assert.equal(result.feedback, null); assert.match(result.notice, /no está disponible para prácticas simuladas/);
       await clear();
     });
 

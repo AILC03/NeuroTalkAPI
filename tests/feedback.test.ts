@@ -10,6 +10,11 @@ import { FeedbackService } from "../src/feedback/service.js";
 import type { FeedbackProvider } from "../src/feedback/gemini.js";
 import { ProviderError } from "../src/conversation/provider.js";
 import { RUBRIC_VERSION } from "../src/feedback/rubric.js";
+import request from "supertest";
+import { AuthService } from "../src/auth/service.js";
+import { signAccess } from "../src/auth/security.js";
+import { createApp } from "../src/app.js";
+import { parseEnv } from "../src/config/env.js";
 
 const url = process.env.TEST_DATABASE_URL;
 test("retroalimentación sobre PostgreSQL real", { skip: !url }, async (suite) => {
@@ -167,6 +172,40 @@ test("retroalimentación sobre PostgreSQL real", { skip: !url }, async (suite) =
       assert.equal(await db.feedback.count({ where: { sessionId: id } }), 1);
       await db.practiceSession.delete({ where: { id } });
       assert.equal(await db.feedback.count({ where: { sessionId: id } }), 0);
+    });
+    await suite.test("rutas REST de feedback respetan autorización y estados", async () => {
+      const secret = "test-http-secret-at-least-32-characters";
+      const auth = new AuthService(db, secret);
+      const session = await db.authSession.create({ data: { userId: user.id, refreshTokenHash: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000) } });
+      const token = signAccess(user.id, session.id, secret);
+      const service = new FeedbackService(db, provider(async () => answered("Feedback REST.")));
+      const app = createApp(parseEnv({ NODE_ENV: "test" }), auth, { scenarios, practices: real, feedback: service });
+
+      const other = await db.user.create({ data: { email: `other-feedback-${randomUUID()}@example.test`, displayName: "Otra", passwordHash: "not-a-real-hash" } });
+      ids.push(other.id);
+      const foreign = await real.create(other.id, { clientRequestId: randomUUID(), scenarioId: interview.id, difficulty: "MEDIUM", customContext: {} });
+      await real.send(other.id, foreign.practice.id, { clientMessageId: randomUUID(), content: "Mensaje 0: Buenos días" });
+      await real.send(other.id, foreign.practice.id, { clientMessageId: randomUUID(), content: "Mensaje 1: tengo experiencia" });
+      await real.send(other.id, foreign.practice.id, { clientMessageId: randomUUID(), content: "Mensaje 2: gracias" });
+      await real.finish(other.id, foreign.practice.id);
+
+      await request(app).post(`/api/v1/practices/${foreign.practice.id}/feedback`).expect(401);
+      await request(app).post(`/api/v1/practices/${foreign.practice.id}/feedback`).set("Authorization", `Bearer ${token}`).expect(404);
+
+      const active = await real.create(user.id, { clientRequestId: randomUUID(), scenarioId: interview.id, difficulty: "MEDIUM", customContext: {} });
+      const notCompleted = await request(app).post(`/api/v1/practices/${active.practice.id}/feedback`)
+        .set("Authorization", `Bearer ${token}`).expect(409);
+      assert.equal(notCompleted.body.error.code, "PRACTICE_NOT_COMPLETED");
+
+      const id = await completed(3);
+      const first = await request(app).post(`/api/v1/practices/${id}/feedback`).set("Authorization", `Bearer ${token}`).expect(200);
+      assert.equal(first.body.status, "READY");
+      assert.equal(first.body.strengths.length, 1);
+      const again = await request(app).post(`/api/v1/practices/${id}/feedback`).set("Authorization", `Bearer ${token}`).expect(200);
+      assert.equal(again.body.summary, first.body.summary);
+      const result = await request(app).get(`/api/v1/practices/${id}/result`).set("Authorization", `Bearer ${token}`).expect(200);
+      assert.equal(result.body.feedback.summary, first.body.summary);
+      await clear();
     });
   } finally {
     await db.user.deleteMany({ where: { id: { in: ids } } });

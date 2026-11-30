@@ -313,6 +313,23 @@ export class PracticeService {
 
   async result(userId: string, id: string) {
     const practice = await this.get(userId, id);
-    return { practice, feedback: null, notice: "La retroalimentación con inteligencia artificial estará disponible en una siguiente versión." };
+    const stored = await this.db.feedback.findUnique({ where: { sessionId: id } });
+    if (stored) {
+      return { practice, feedback: {
+        summary: stored.summary, strengths: stored.strengths, practiceAreas: stored.practiceAreas,
+        suggestion: stored.suggestion, fallbackUsed: stored.fallbackUsed, model: stored.model,
+        rubricVersion: stored.rubricVersion,
+      } };
+    }
+    const notice = practice.feedbackStatus === "INSUFFICIENT"
+      ? "La práctica no tiene participación suficiente para una retroalimentación."
+      : practice.feedbackStatus === "NOT_AVAILABLE"
+        ? "La retroalimentación no está disponible para prácticas simuladas."
+        : practice.feedbackStatus === "FAILED"
+          ? "La retroalimentación no pudo generarse. Puedes reintentarla."
+          : practice.feedbackStatus === "PROCESSING" || practice.feedbackStatus === "PENDING"
+            ? "La retroalimentación se está generando."
+            : "Puedes solicitar retroalimentación de esta práctica.";
+    return { practice, feedback: null, notice };
   }
 }
