@@ -1,15 +1,10 @@
 import type { ConversationInput, ConversationProvider } from "./provider.js";
+import { ProviderError, type ProviderFailure } from "./provider.js";
 import { buildGeminiRequest } from "./prompt.js";
+import { sanitizeReply } from "./reply.js";
 
-/** Motivos cerrados de fallo del proveedor; nunca se propaga el mensaje original. */
-export type ProviderFailure = "QUOTA" | "RATE_LIMIT" | "TIMEOUT" | "EMPTY" | "BLOCKED" | "ERROR";
-
-export class ProviderError extends Error {
-  constructor(readonly reason: ProviderFailure) {
-    super(`Fallo del proveedor: ${reason}`);
-    this.name = "ProviderError";
-  }
-}
+export { ProviderError };
+export type { ProviderFailure };
 
 /**
  * Contrato del transporte HTTP del proveedor. Se inyecta para que las pruebas
@@ -96,6 +91,6 @@ export class GeminiProvider implements ConversationProvider {
     }
 
     const parsed = await response.json().catch(() => { throw new ProviderError("ERROR"); });
-    return extractText(parsed as GeminiResponse);
+    return sanitizeReply(extractText(parsed as GeminiResponse));
   }
 }

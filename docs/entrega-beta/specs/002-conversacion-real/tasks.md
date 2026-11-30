@@ -42,7 +42,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** las pruebas con transporte falso cubren 200, 429 de cuota, 429
       por minuto, 403, 5xx, aborto y respuesta vacía; el 403 produce `BLOCKED`.
 
-- [ ] **T5. Validación del texto generado.**
+- [x] **T5. Validación del texto generado.**
       Rechazar respuestas vacías, con solo espacios o que excedan 2 000 puntos Unicode,
       y neutralizar marcado HTML antes de persistir. Estos casos usan respaldo; el
       bloqueo del proveedor no.

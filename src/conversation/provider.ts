@@ -11,8 +11,17 @@ export interface ConversationInput {
   history?: HistoryMessage[];
 }
 
-export interface ConversationProvider {
-  /** Identificador persistido en la práctica; el simulador es el valor seguro. */
+/** Motivos cerrados de fallo del proveedor; nunca se propaga el mensaje original. */
+export type ProviderFailure = "QUOTA" | "RATE_LIMIT" | "TIMEOUT" | "EMPTY" | "BLOCKED" | "ERROR";
+
+export class ProviderError extends Error {
+  constructor(readonly reason: ProviderFailure) {
+    super(`Fallo del proveedor: ${reason}`);
+    this.name = "ProviderError";
+  }
+}
+
+export interface ConversationProvider {  /** Identificador persistido en la práctica; el simulador es el valor seguro. */
   readonly name?: "SIMULATED" | "GEMINI";
   /** Modelo real usado por el proveedor; nulo en modo simulado. */
   readonly model?: string;
