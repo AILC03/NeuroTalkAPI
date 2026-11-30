@@ -29,11 +29,15 @@ con servicios, rutas y pruebas.
 
 - [ ] Crear el proyecto en Google AI Studio con nivel gratuito y confirmar la cuota del modelo.
 - [ ] Confirmar en AI Studio la cuota gratuita de `gemini-3.8-flash` y anotarla con fecha.
-- [ ] Ampliar `ConversationProvider` para representar `GEMINI` y crear su migración, sin alterar prácticas existentes.
-- [ ] Añadir configuración de servidor: clave, modelo `gemini-3.8-flash`, timeout de 120 s y proveedor permitido.
-- [ ] Elevar el arrendamiento de la operación a 150 s para que supere el timeout y no se descarten respuestas válidas.
-- [ ] Validar la configuración al arrancar; fallar de forma explícita si el modo real está incompleto.
-- [ ] Confirmar que la clave solo existe en el entorno del backend y nunca en respuestas ni logs.
+- [x] Ampliar `ConversationProvider` para representar `GEMINI` y crear su migración, sin alterar prácticas existentes.
+- [x] Añadir configuración de servidor: clave, modelo `gemini-3.8-flash`, timeout de 120 s y proveedor permitido.
+- [x] Elevar el arrendamiento de la operación a 150 s para que supere el timeout y no se descarten respuestas válidas.
+- [x] Validar la configuración al arrancar; fallar de forma explícita si el modo real está incompleto.
+- [x] Confirmar que la clave solo existe en el entorno del backend y nunca en respuestas ni logs.
+
+Detalle y evidencia: `specs/001-preparar-gemini/tasks.md`. Las cuotas de AI Studio
+quedan pendientes de consulta real, y las migraciones se aplican a Supabase al
+integrar la Beta en `main`.
 
 **Hecho cuando:** la configuración inválida impide iniciar el modo real con mensaje claro y ninguna respuesta HTTP expone la clave.
 
