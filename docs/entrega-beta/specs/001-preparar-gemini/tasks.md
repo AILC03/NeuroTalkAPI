@@ -20,7 +20,7 @@ para ajustar el timeout.
       **Hecho cuando:** `npm run typecheck` y `npm test` pasan sin modificar otros
       archivos y solo existe un origen del valor.
 
-- [ ] **T2. Esquema y migración del proveedor.**
+- [x] **T2. Esquema y migración del proveedor.**
       Añadir `GEMINI` a `ConversationProvider` y `providerModel String? @db.VarChar(120)`
       a `PracticeSession`; generar la migración sin usar el valor nuevo en la misma
       transacción.
