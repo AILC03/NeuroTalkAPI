@@ -13,11 +13,14 @@ import type { PracticeService } from "./practices/service.js";
 import { createPracticeRoutes } from "./practices/routes.js";
 import type { FeedbackService } from "./feedback/service.js";
 import { createFeedbackRoutes } from "./feedback/routes.js";
+import type { StatisticsService } from "./statistics/service.js";
+import { createStatisticsRoutes } from "./statistics/routes.js";
 
 export function createApp(config: AppConfig, auth?: AuthApi, modules?: {
   scenarios: ScenarioService;
   practices: PracticeService;
   feedback?: FeedbackService | null;
+  statistics?: StatisticsService | null;
 }) {
   const app = express();
   app.disable("x-powered-by");
@@ -50,6 +53,7 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: {
   });
   if (auth && modules) {
     app.use("/api/v1/scenarios", createScenarioRoutes(modules.scenarios, auth));
+    app.use("/api/v1/statistics", createStatisticsRoutes(modules.statistics ?? null, auth));
     app.use("/api/v1/practices", createFeedbackRoutes(modules.feedback ?? null, auth));
     app.use("/api/v1/practices", createPracticeRoutes(modules.practices, auth));
   }

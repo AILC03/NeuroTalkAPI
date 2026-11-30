@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { createConversationProvider } from "./conversation/select.js";
 import { GeminiFeedbackProvider } from "./feedback/gemini.js";
 import { FeedbackService } from "./feedback/service.js";
+import { StatisticsService } from "./statistics/service.js";
 import { describeStartupError, parseEnv } from "./config/env.js";
 import { createDatabase } from "./db/client.js";
 import { AuthService } from "./auth/service.js";
@@ -20,7 +21,8 @@ try {
     ? new GeminiFeedbackProvider({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL, timeoutMs: config.GEMINI_TIMEOUT_MS })
     : null;
   const feedback = db ? new FeedbackService(db, feedbackProvider) : undefined;
-  const modules = db ? { scenarios: new ScenarioService(db), practices: new PracticeService(db, provider), feedback } : undefined;
+  const statistics = db ? new StatisticsService(db) : undefined;
+  const modules = db ? { scenarios: new ScenarioService(db), practices: new PracticeService(db, provider), feedback, statistics } : undefined;
   const server = createApp(config, auth, modules).listen(config.PORT, "0.0.0.0", () => {
     console.info(JSON.stringify({ event: "server_started", port: config.PORT, mode: config.CONVERSATION_PROVIDER }));
   });

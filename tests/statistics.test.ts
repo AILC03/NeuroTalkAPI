@@ -7,6 +7,11 @@ import { PracticeService } from "../src/practices/service.js";
 import { ScenarioService } from "../src/scenarios/service.js";
 import { seedScenarios } from "../src/scenarios/seed.js";
 import { StatisticsService } from "../src/statistics/service.js";
+import request from "supertest";
+import { AuthService } from "../src/auth/service.js";
+import { signAccess } from "../src/auth/security.js";
+import { createApp } from "../src/app.js";
+import { parseEnv } from "../src/config/env.js";
 
 const url = process.env.TEST_DATABASE_URL;
 test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
@@ -118,6 +123,28 @@ test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
       // El desempate es alfabético y estable: se elige el título menor.
       assert.equal(tied.frequentScenario?.title,
         [interview.title, teacher.title].sort((left, right) => left.localeCompare(right))[0]);
+    });
+
+    await suite.test("rutas REST de estadísticas validan sesión y proveedor", async () => {
+      await clear();
+      now = new Date("2026-11-29T18:00:00.000Z");
+      await create(simulated, 1, 60);
+      const secret = "test-http-secret-at-least-32-characters";
+      const auth = new AuthService(db, secret);
+      const session = await db.authSession.create({ data: { userId: user.id, refreshTokenHash: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000) } });
+      const token = signAccess(user.id, session.id, secret);
+      const app = createApp(parseEnv({ NODE_ENV: "test" }), auth, {
+        scenarios, practices: simulated, feedback: null, statistics });
+      await request(app).get("/api/v1/statistics?provider=SIMULATED").expect(401);
+      await request(app).get("/api/v1/statistics").set("Authorization", `Bearer ${token}`).expect(400);
+      await request(app).get("/api/v1/statistics?provider=OPENAI").set("Authorization", `Bearer ${token}`).expect(400);
+      const response = await request(app).get("/api/v1/statistics?provider=SIMULATED").set("Authorization", `Bearer ${token}`).expect(200);
+      assert.equal(response.body.provider, "SIMULATED");
+      assert.equal(response.body.totals.practices, 1);
+      assert.equal(response.body.period.timeZone, "America/Tijuana");
+      assert.match(response.body.eligibleDefinition, /finalizada/);
+      await request(app).get("/api/v1/statistics?provider=SIMULATED&from=2026-05-02&to=2026-05-01")
+        .set("Authorization", `Bearer ${token}`).expect(400);
     });
 
     await suite.test("sin datos devuelve ceros y no inventa métricas", async () => {
