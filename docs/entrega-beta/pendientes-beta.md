@@ -102,13 +102,17 @@ coinciden.
 ## Etapa 5 — Cuenta y correo
 
 - [ ] Elegir el servicio de correo gratuito y configurar remitente verificado.
-- [ ] Implementar `POST /auth/verification/request` sin exponer el token en la respuesta.
-- [ ] Implementar `POST /auth/verification/confirm` consumiendo un token de un solo uso y con caducidad.
-- [ ] Implementar `POST /auth/password-reset/request` con respuesta genérica que no enumere cuentas.
-- [ ] Implementar `POST /auth/password-reset/confirm` revocando todas las sesiones.
-- [ ] Almacenar solo el hash de los tokens y limitar solicitudes repetidas sin bloquear reenvíos legítimos.
+- [x] Implementar `POST /auth/verification/request` sin exponer el token en la respuesta.
+- [x] Implementar `POST /auth/verification/confirm` consumiendo un token de un solo uso y con caducidad.
+- [x] Implementar `POST /auth/password-reset/request` con respuesta genérica que no enumere cuentas.
+- [x] Implementar `POST /auth/password-reset/confirm` revocando todas las sesiones.
+- [x] Almacenar solo el hash de los tokens y limitar solicitudes repetidas sin bloquear reenvíos legítimos.
 - [ ] Registrar aceptación de avisos y procesamiento con IA según `UserConsent`.
-- [ ] No registrar enlaces con tokens, direcciones completas ni contenido del correo.
+- [x] No registrar enlaces con tokens, direcciones completas ni contenido del correo.
+
+Detalle y evidencia: `specs/005-cuenta-correo/tasks.md`. Brevo está implementado y
+probado con transporte falso; falta configurar la clave, el remitente verificado y la
+URL pública, y ejecutar un envío real.
 
 **Hecho cuando:** verificación y recuperación funcionan de extremo a extremo, los tokens se consumen una sola vez y los enlaces no aparecen en logs.
 

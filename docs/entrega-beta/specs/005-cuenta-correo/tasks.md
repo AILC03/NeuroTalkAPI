@@ -10,7 +10,7 @@ código, sus pruebas y la documentación afectada.
 
 ---
 
-- [ ] **T1. Configuración y límites del correo.**
+- [x] **T1. Configuración y límites del correo.**
       Añadir `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` y `APP_WEB_URL`
       con validación condicional, más las caducidades y límites de solicitudes en
       `config/limits.ts`.
@@ -18,7 +18,7 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** la configuración inválida falla nombrando la variable y sin
       imprimir valores; sin variables de correo la API sigue arrancando.
 
-- [ ] **T2. Envío con Brevo y errores normalizados.**
+- [x] **T2. Envío con Brevo y errores normalizados.**
       Crear `src/email/brevo.ts` con `EmailSender`, transporte inyectable y motivos
       `EMAIL_AUTH`, `EMAIL_QUOTA`, `EMAIL_ERROR`; nunca propagar la respuesta del
       proveedor.
@@ -26,14 +26,14 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** las pruebas con transporte falso cubren 201, 401, 429, 5xx y
       timeout, y ningún mensaje de error contiene la clave.
 
-- [ ] **T3. Plantillas propias.**
+- [x] **T3. Plantillas propias.**
       Crear `src/email/templates.ts` con asunto, texto y HTML para verificación y
       recuperación, incluyendo enlace, caducidad e instrucción en español.
       (RF: RF-13, RF-14)
       **Hecho cuando:** las pruebas verifican el enlace, la caducidad legible y que no
       se incluye contraseña ni datos innecesarios.
 
-- [ ] **T4. Tokens de acción.**
+- [x] **T4. Tokens de acción.**
       Crear `src/auth/actionTokens.ts`: emitir token de 32 bytes guardando solo el hash,
       invalidar los activos del mismo propósito, consumir una sola vez y rechazar
       vencidos; añadir índice `(userId, purpose, usedAt)` con su migración.
@@ -41,7 +41,7 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** las pruebas confirman que no se guarda el valor en claro, que
       emitir otro invalida el anterior y que el consumo es único.
 
-- [ ] **T5. Verificación de correo.**
+- [x] **T5. Verificación de correo.**
       Implementar `requestVerification` y `confirmVerification` en `AuthService`:
       respuesta 202 sin token, 204 si ya estaba verificada, 204 al confirmar y 400
       genérico ante token vencido, usado o inexistente.
@@ -49,7 +49,7 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** la prueba de integración marca `emailVerifiedAt` y un segundo
       intento con el mismo token falla sin distinguir el motivo.
 
-- [ ] **T6. Recuperación de contraseña.**
+- [x] **T6. Recuperación de contraseña.**
       Implementar `requestPasswordReset` y `confirmPasswordReset`: respuesta constante,
       envío solo si la cuenta existe, contraseña válida y revocación de todas las
       sesiones.
@@ -57,14 +57,14 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** la prueba con dos sesiones activas confirma que ambas quedan
       revocadas y que un correo inexistente produce la misma respuesta sin envío.
 
-- [ ] **T7. Rutas y protección de abuso.**
+- [x] **T7. Rutas y protección de abuso.**
       Exponer los cuatro endpoints con límites por usuario, IP y correo, y respuestas
       sin enumeración ni tokens.
       (RF: RF-1, RF-7, RF-17, RF-18, RF-21)
       **Hecho cuando:** las pruebas REST verifican 202, 204, 400, 503 sin configuración y
       429 al exceder el límite.
 
-- [ ] **T8. Composición y documentación.**
+- [x] **T8. Composición y documentación.**
       Construir el `EmailSender` en `server.ts` solo si el correo está configurado;
       actualizar `docs/api.md`, `src/auth/README.md`, `src/email/README.md` y
       `docs/registro-desarrollo.md`.
@@ -78,3 +78,6 @@ código, sus pruebas y la documentación afectada.
       (RF: RF-4, RF-9, RF-15)
       **Hecho cuando:** la suite queda en verde y existe evidencia del envío real sin
       registrar el enlace ni la clave.
+      *Pendiente:* requiere `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` verificado y
+      `APP_WEB_URL` en `.env`. Verificación local ya ejecutada: typecheck, build,
+      `prisma validate` y 128 pruebas aprobadas.
