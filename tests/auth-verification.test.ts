@@ -14,7 +14,7 @@ test("correo de verificación sobre PostgreSQL real", { skip: !url }, async (sui
   let userId: string | undefined;
   try {
     const auth = await new AuthService(db, "integration-secret-at-least-32-characters").register({
-      displayName: "Cuenta ficticia", email: `verify-${randomUUID()}@example.test`, password: "integration-password-123" });
+      displayName: "Cuenta ficticia", email: `verify-${randomUUID()}@example.test`, password: "integration-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
     userId = auth.id;
 
     const sent: EmailMessage[] = [];
@@ -55,7 +55,7 @@ test("correo de verificación sobre PostgreSQL real", { skip: !url }, async (sui
 
     await suite.test("un token vencido no confirma y el fallo de envío no deja token activo", async () => {
       const other = await new AuthService(db, "integration-secret-at-least-32-characters").register({
-        displayName: "Otra cuenta", email: `verify2-${randomUUID()}@example.test`, password: "integration-password-123" });
+        displayName: "Otra cuenta", email: `verify2-${randomUUID()}@example.test`, password: "integration-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
       const failing = new AuthService(db, "integration-secret-at-least-32-characters", {
         sender: { async send() { throw new EmailError("EMAIL_QUOTA"); } }, appUrl: "https://neurotalk.test" });
       await assert.rejects(failing.requestVerification(other.id), { code: "EMAIL_UNAVAILABLE" });
@@ -66,7 +66,7 @@ test("correo de verificación sobre PostgreSQL real", { skip: !url }, async (sui
 
     await suite.test("sin configuración de correo responde 503", async () => {
       const fresh = await new AuthService(db, "integration-secret-at-least-32-characters").register({
-        displayName: "Sin correo", email: `verify3-${randomUUID()}@example.test`, password: "integration-password-123" });
+        displayName: "Sin correo", email: `verify3-${randomUUID()}@example.test`, password: "integration-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
       const offline = new AuthService(db, "integration-secret-at-least-32-characters");
       await assert.rejects(offline.requestVerification(fresh.id), { code: "EMAIL_NOT_CONFIGURED" });
       await assert.rejects(offline.requestPasswordReset(fresh.email), { code: "EMAIL_NOT_CONFIGURED" });

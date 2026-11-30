@@ -17,7 +17,7 @@ test("recuperación de contraseña sobre PostgreSQL real", { skip: !url }, async
   try {
     const base = new AuthService(db, secret);
     const email = `reset-${randomUUID()}@example.test`;
-    const user = await base.register({ displayName: "Cuenta ficticia", email, password: "original-password-123" });
+    const user = await base.register({ displayName: "Cuenta ficticia", email, password: "original-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
     userId = user.id;
     const firstSession = await base.login(email, "original-password-123");
     const secondSession = await base.login(email, "original-password-123");
@@ -72,7 +72,7 @@ test("recuperación de contraseña sobre PostgreSQL real", { skip: !url }, async
     });
 
     await suite.test("un fallo de envío no rompe la respuesta ni deja token activo", async () => {
-      const other = await base.register({ displayName: "Otra cuenta", email: `reset2-${randomUUID()}@example.test`, password: "original-password-123" });
+      const other = await base.register({ displayName: "Otra cuenta", email: `reset2-${randomUUID()}@example.test`, password: "original-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
       const failing = new AuthService(db, secret, {
         sender: { async send() { throw new EmailError("EMAIL_QUOTA"); } }, appUrl: "https://neurotalk.test" });
       await failing.requestPasswordReset(other.email);

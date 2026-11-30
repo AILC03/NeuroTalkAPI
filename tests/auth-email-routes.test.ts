@@ -10,7 +10,8 @@ import type { AuthApi } from "../src/auth/service.js";
 const secret = "test-only-secret-32-characters-minimum";
 const userId = randomUUID();
 const sessionId = randomUUID();
-const user = { id: userId, displayName: "Prueba", email: "prueba@example.test", timeZone: "America/Tijuana", emailVerifiedAt: null };
+const user = { id: userId, displayName: "Prueba", email: "prueba@example.test", timeZone: "America/Tijuana", emailVerifiedAt: null,
+  consents: [{ type: "AI_PROCESSING" as const, policyVersion: "beta-1", acceptedAt: new Date("2026-11-29T18:00:00.000Z"), revokedAt: null }] };
 
 function fixture(options: { verified?: boolean; fail?: "EMAIL_NOT_CONFIGURED" | "INVALID_TOKEN" } = {}) {
   const calls = { verification: 0, reset: 0, confirmReset: 0 };
@@ -40,6 +41,7 @@ function fixture(options: { verified?: boolean; fail?: "EMAIL_NOT_CONFIGURED" | 
       calls.confirmReset += 1;
       if (options.fail === "INVALID_TOKEN") throw new AppError(400, "INVALID_TOKEN", "El enlace no es válido o caducó.");
     },
+    async revokeConsent() {},
   };
   return { app: createApp(parseEnv({ NODE_ENV: "test" }), auth), calls };
 }
