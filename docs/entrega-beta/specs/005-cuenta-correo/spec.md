@@ -130,17 +130,13 @@ enumeración de cuentas y sin exponer credenciales ni enlaces en respuestas o lo
 | Tema | Decisión |
 | --- | --- |
 | Proveedor | Brevo, plan gratuito |
-| Verificación de correo | Requiere sesión iniciada |
+| Verificación de correo | Requiere sesión iniciada; **opcional para practicar** en la Beta |
 | Caducidad | Verificación 24 h; recuperación 30 min |
 | Tokens | 32 bytes aleatorios, solo hash en base; un solo uso |
 | Revocación | Cambiar contraseña revoca todas las sesiones |
+| Contenido del correo | Propio del backend, sin plantillas de Brevo |
+| Remitente | Dirección verificada mientras no exista dominio propio |
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN] ¿La verificación de correo será obligatoria para iniciar nuevas
-  prácticas en la Beta, o queda opcional para la demostración?
-- [NECESITA ACLARACIÓN] ¿El correo se envía con contenido propio del backend o con una
-  plantilla creada en Brevo? Se propone contenido propio para no depender de una plantilla
-  externa.
-- [NECESITA ACLARACIÓN] ¿El remitente será una dirección verificada o un dominio propio?
-  Se propone dirección verificada mientras no exista dominio.
+- Ninguna pendiente de decisión del responsable.
