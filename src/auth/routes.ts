@@ -8,6 +8,7 @@ import { emailSchema, passwordSchema, REFRESH_MS } from "./security.js";
 import { requireIdentity as identityMiddleware } from "./middleware.js";
 import { parseInput } from "../http/validation.js";
 import { EMAIL_RATE_LIMIT, EMAIL_RATE_WINDOW_MS } from "../config/limits.js";
+import { CONSENT_TYPES, assertAcceptances } from "./consents.js";
 
 const name = z.string().trim().min(1).max(80);
 const platform = z.enum(["web", "android"]);
@@ -46,7 +47,10 @@ export function createAuthRoutes(auth: AuthApi, config: AppConfig) {
     } else res.json(tokens);
   }
   router.post("/auth/register", limited, async (req, res) => {
-    const input = parseBody(z.object({ displayName: name, email: emailSchema, password: passwordSchema }).strict(), req.body);
+    const acceptances = z.object({ privacyNotice: z.boolean(), aiProcessing: z.boolean(), adultDeclaration: z.boolean() }).strict();
+    const input = parseBody(z.object({ displayName: name, email: emailSchema, password: passwordSchema,
+      acceptances }).strict(), req.body);
+    assertAcceptances(input.acceptances);
     res.status(201).json({ user: await auth.register(input) });
   });
   router.post("/auth/login", limited, async (req, res) => {
@@ -87,6 +91,11 @@ export function createAuthRoutes(auth: AuthApi, config: AppConfig) {
   router.post("/auth/password-reset/confirm", byIp, async (req, res) => {
     const input = parseBody(z.object({ token: z.string().min(16).max(256), newPassword: passwordSchema }).strict(), req.body);
     await auth.confirmPasswordReset(input.token, input.newPassword);
+    res.status(204).end();
+  });
+  router.delete("/users/me/consents/:type", requireIdentity, async (req, res) => {
+    const type = parseInput(z.enum(CONSENT_TYPES), req.params.type);
+    await auth.revokeConsent(res.locals.identity.userId, type);
     res.status(204).end();
   });
   router.post("/auth/logout", requireIdentity, async (_req, res) => {    const { userId, sessionId } = res.locals.identity;

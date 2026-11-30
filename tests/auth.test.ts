@@ -10,7 +10,8 @@ import { emailSchema, passwordSchema, hashToken, newRefreshToken, signAccess, ve
 const secret = "test-only-secret-32-characters-minimum";
 const userId = randomUUID();
 const sessionId = randomUUID();
-const user = { id: userId, displayName: "Prueba", email: "prueba@example.test", timeZone: "America/Tijuana", emailVerifiedAt: null };
+const user = { id: userId, displayName: "Prueba", email: "prueba@example.test", timeZone: "America/Tijuana", emailVerifiedAt: null,
+  consents: [{ type: "AI_PROCESSING" as const, policyVersion: "beta-1", acceptedAt: new Date("2026-11-29T18:00:00.000Z"), revokedAt: null }] };
 function fixture() {
   let receivedEmail = "";
   const auth: AuthApi = {
@@ -26,15 +27,21 @@ function fixture() {
     async confirmVerification() {},
     async requestPasswordReset() {},
     async confirmPasswordReset() {},
+    async revokeConsent() {},
   };
   return { app: createApp(parseEnv({ NODE_ENV: "test" }), auth), email: () => receivedEmail };
 }
 
 test("registro normaliza correo y rechaza campos privilegiados", async () => {
   const { app, email } = fixture();
-  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: "  PRUEBA@example.test ", password: "password-test-123" }).expect(201);
+  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: "  PRUEBA@example.test ", password: "password-test-123",
+    acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } }).expect(201);
   assert.equal(email(), "prueba@example.test");
-  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: user.email, password: "password-test-123", role: "ADMIN" }).expect(400);
+  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: user.email, password: "password-test-123", role: "ADMIN",
+    acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } }).expect(400);
+  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: user.email, password: "password-test-123" }).expect(400);
+  await request(app).post("/api/v1/auth/register").send({ displayName: "Prueba", email: user.email, password: "password-test-123",
+    acceptances: { privacyNotice: true, aiProcessing: false, adultDeclaration: true } }).expect(400);
 });
 
 test("validación de contraseñas usa bytes sin truncar y correo normalizado", () => {

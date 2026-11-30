@@ -23,6 +23,11 @@ test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
     await seedScenarios(db);
     const user = await db.user.create({ data: { email: `stats-${randomUUID()}@example.test`, displayName: "Prueba ficticia", passwordHash: "not-a-real-hash" } });
     ids.push(user.id);
+    await db.userConsent.createMany({ data: [
+      { userId: user.id, type: "PRIVACY_NOTICE", policyVersion: "beta-1" },
+      { userId: user.id, type: "AI_PROCESSING", policyVersion: "beta-1" },
+      { userId: user.id, type: "ADULT_DECLARATION", policyVersion: "beta-1" },
+    ] });
     const scenarios = new ScenarioService(db);
     const interview = (await scenarios.list({})).items.find((item) => item.title === "Entrevista de trabajo")!;
 

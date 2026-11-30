@@ -3,6 +3,7 @@ import type { PrismaClient } from "../generated/prisma/client.js";
 import { AppError } from "../http/errors.js";
 import { ACCESS_SECONDS, hashToken, newRefreshToken, passwordSchema, REFRESH_MS, signAccess, verifyAccess } from "./security.js";
 import { consumeActionToken, issueActionToken } from "./actionTokens.js";
+import { assertAcceptances, listConsents, recordConsents, revokeConsent, type Acceptances, type ConsentType } from "./consents.js";
 import { RESET_TOKEN_TTL_MS, VERIFICATION_TOKEN_TTL_MS } from "../config/limits.js";
 import { passwordResetEmail, verificationEmail } from "../email/templates.js";
 import type { EmailSender } from "../email/brevo.js";
@@ -23,11 +24,16 @@ export interface AuthEmailOptions {
 export class AuthService {
   constructor(private readonly db: PrismaClient, private readonly secret: string, private readonly email?: AuthEmailOptions) {}
 
-  async register(input: { displayName: string; email: string; password: string }) {
+  async register(input: { displayName: string; email: string; password: string; acceptances: Acceptances }) {
+    assertAcceptances(input.acceptances);
     const passwordHash = await bcrypt.hash(input.password, 12);
     try {
-      return await this.db.user.create({
-        data: { displayName: input.displayName, email: input.email, passwordHash }, select: publicUser,
+      return await this.db.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: { displayName: input.displayName, email: input.email, passwordHash }, select: publicUser,
+        });
+        await recordConsents(tx, created.id);
+        return created;
       });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
@@ -87,7 +93,11 @@ export class AuthService {
   async me(userId: string) {
     const user = await this.db.user.findUnique({ where: { id: userId }, select: publicUser });
     if (!user) throw unauthenticated();
-    return user;
+    return { ...user, consents: await listConsents(this.db, userId) };
+  }
+
+  async revokeConsent(userId: string, type: ConsentType) {
+    await revokeConsent(this.db, userId, type);
   }
 
   async updateProfile(userId: string, data: { displayName?: string; timeZone?: string }) {
@@ -160,4 +170,4 @@ export class AuthService {
 }
 
 export type AuthApi = Pick<AuthService, "register" | "login" | "refresh" | "authenticate" | "logout" | "me" | "updateProfile" | "deleteAccount"
-  | "requestVerification" | "confirmVerification" | "requestPasswordReset" | "confirmPasswordReset">;
+  | "requestVerification" | "confirmVerification" | "requestPasswordReset" | "confirmPasswordReset" | "revokeConsent">;

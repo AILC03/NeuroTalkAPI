@@ -45,6 +45,12 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
     const user = await db.user.create({ data: { email: `practices-${randomUUID()}@example.test`, displayName: "Prueba de módulos", passwordHash: "not-a-real-login-hash" } });
     const other = await db.user.create({ data: { email: `other-${randomUUID()}@example.test`, displayName: "Otra cuenta ficticia", passwordHash: "not-a-real-login-hash" } });
     ids.push(user.id, other.id);
+    // Consentimiento de IA vigente para las prácticas con proveedor real.
+    await db.userConsent.createMany({ data: [
+      { userId: user.id, type: "PRIVACY_NOTICE", policyVersion: "beta-1" },
+      { userId: user.id, type: "AI_PROCESSING", policyVersion: "beta-1" },
+      { userId: user.id, type: "ADULT_DECLARATION", policyVersion: "beta-1" },
+    ] });
     const scenarios = new ScenarioService(db);
     const catalog = await scenarios.list({});
     const interview = catalog.items.find((item) => item.title === "Entrevista de trabajo")!;

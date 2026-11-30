@@ -32,6 +32,11 @@ test("retroalimentación sobre PostgreSQL real", { skip: !url }, async (suite) =
     await seedScenarios(db);
     const user = await db.user.create({ data: { email: `feedback-${randomUUID()}@example.test`, displayName: "Prueba ficticia", passwordHash: "not-a-real-hash" } });
     ids.push(user.id);
+    await db.userConsent.createMany({ data: [
+      { userId: user.id, type: "PRIVACY_NOTICE", policyVersion: "beta-1" },
+      { userId: user.id, type: "AI_PROCESSING", policyVersion: "beta-1" },
+      { userId: user.id, type: "ADULT_DECLARATION", policyVersion: "beta-1" },
+    ] });
     const scenarios = new ScenarioService(db);
     const catalog = await scenarios.list({});
     const interview = catalog.items.find((item) => item.title === "Entrevista de trabajo")!;
@@ -183,6 +188,11 @@ test("retroalimentación sobre PostgreSQL real", { skip: !url }, async (suite) =
 
       const other = await db.user.create({ data: { email: `other-feedback-${randomUUID()}@example.test`, displayName: "Otra", passwordHash: "not-a-real-hash" } });
       ids.push(other.id);
+      await db.userConsent.createMany({ data: [
+        { userId: other.id, type: "PRIVACY_NOTICE", policyVersion: "beta-1" },
+        { userId: other.id, type: "AI_PROCESSING", policyVersion: "beta-1" },
+        { userId: other.id, type: "ADULT_DECLARATION", policyVersion: "beta-1" },
+      ] });
       const foreign = await real.create(other.id, { clientRequestId: randomUUID(), scenarioId: interview.id, difficulty: "MEDIUM", customContext: {} });
       await real.send(other.id, foreign.practice.id, { clientMessageId: randomUUID(), content: "Mensaje 0: Buenos días" });
       await real.send(other.id, foreign.practice.id, { clientMessageId: randomUUID(), content: "Mensaje 1: tengo experiencia" });

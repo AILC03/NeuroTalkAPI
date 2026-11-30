@@ -8,6 +8,7 @@ import { SimulatedProvider, ProviderError, type ConversationProvider } from "../
 import { completeClosing, endActivity, lockPractice, normalize, pendingReplies, REPLY_LEASE_MS, unfinished, type Tx } from "./state.js";
 import { CONSECUTIVE_FALLBACK_LIMIT, PROMPT_HISTORY_LIMIT } from "../config/limits.js";
 import { parseRange } from "../statistics/time.js";
+import { hasActiveAiConsent } from "../auth/consents.js";
 import type { ProviderFailure } from "../conversation/provider.js";
 
 const viewInclude = { activities: true, _count: { select: { messages: true } },
@@ -65,6 +66,10 @@ export class PracticeService {
     const result = await this.db.$transaction(async (tx) => {
       const users = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       if (!users.length) throw new AppError(401, "UNAUTHENTICATED", "Inicia sesión nuevamente.");
+      // El modo real exige consentimiento vigente de procesamiento con IA.
+      if (this.providerName !== "SIMULATED" && !await hasActiveAiConsent(tx, userId)) {
+        throw new AppError(403, "AI_CONSENT_REQUIRED", "Acepta el procesamiento con IA en tu perfil para practicar con el modelo real.");
+      }
       const existing = await tx.practiceSession.findUnique({ where: { userId_clientRequestId: { userId, clientRequestId: input.clientRequestId } } });
       if (existing) {
         const snapshot = snapshotSchema.parse(existing.scenarioSnapshot);

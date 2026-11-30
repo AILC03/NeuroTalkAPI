@@ -27,5 +27,11 @@ export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const EMAIL_RATE_WINDOW_MS = 60 * 60 * 1000;
 export const EMAIL_RATE_LIMIT = 5;
 
+/** Versión vigente de los textos de consentimiento registrados en la Beta. */
+export const PRIVACY_POLICY_VERSION = "beta-1";
+
+/** Retención de sesiones y tokens ya vencidos o revocados antes de purgarlos. */
+export const PURGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Tamaño máximo de una respuesta del modelo, en puntos Unicode. */
 export const MAX_REPLY_CHARS = 2_000;
