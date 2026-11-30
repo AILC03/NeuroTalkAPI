@@ -34,6 +34,17 @@ export function assertTimeoutBelowLease(timeoutMs: number, leaseMs = REPLY_LEASE
   }
 }
 
+/**
+ * Solo los mensajes propios de configuración son seguros de imprimir: cualquier
+ * otro texto puede contener cadenas de conexión con credenciales.
+ */
+export function describeStartupError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  return /^(Configuración|Configura|El proveedor GEMINI)/.test(message)
+    ? message
+    : "Configuración de inicio inválida. Revisa las variables documentadas en .env.example.";
+}
+
 export function parseEnv(input: NodeJS.ProcessEnv) {
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
