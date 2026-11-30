@@ -19,8 +19,13 @@
 
 ### Pendiente
 
-- Prueba manual de un feedback real con consumo registrado.
 - Aplicación de las migraciones a Supabase al integrar en `main`.
+
+### Prueba real
+
+- 29 de noviembre de 2026: feedback `READY` en 1.3 s con `gemini-3.5-flash-lite`, dos
+  fortalezas y un aspecto por practicar, con evidencia verificada contra los mensajes
+  del usuario. Versiones `beta-1` y `feedback-1`. Consumo: 4 solicitudes.
 
 ## 2026-11-29 — Etapa 2: conversación real con Gemini
 

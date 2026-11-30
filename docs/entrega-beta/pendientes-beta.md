@@ -66,16 +66,20 @@ texto de salida”, orden RPM / TPM / RPD):**
 
 ## Etapa 3 — Retroalimentación
 
-- [ ] Definir y documentar el mínimo de mensajes de participación elegibles, coherente con las reglas de negocio vigentes.
-- [ ] Implementar `POST /practices/:id/feedback` con reserva idempotente y estados de `feedbackStatus`.
-- [ ] Generar una salida estructurada según el modelo `Feedback` y validarla; rechazar formatos fuera de contrato.
-- [ ] Exigir evidencia de la conversación y prohibir diagnósticos, puntuación global y afirmaciones no sustentadas.
-- [ ] Persistir `model`, `promptVersion` y `rubricVersion` junto con el resultado.
-- [ ] Implementar estado `INSUFFICIENT` sin inventar observaciones.
-- [ ] Implementar `POST /practices/:id/feedback/retry` solo para fallos recuperables y sin crear un segundo resultado visible.
-- [ ] Resolver vencimiento de arrendamiento y respuestas tardías sin duplicar feedback.
-- [ ] Permitir solo prácticas propias, finalizadas y del proveedor correspondiente.
-- [ ] Completar `GET /practices/:id/result` con métricas reales y feedback disponible.
+- [x] Definir y documentar el mínimo de mensajes de participación elegibles, coherente con las reglas de negocio vigentes.
+- [x] Implementar `POST /practices/:id/feedback` con reserva idempotente y estados de `feedbackStatus`.
+- [x] Generar una salida estructurada según el modelo `Feedback` y validarla; rechazar formatos fuera de contrato.
+- [x] Exigir evidencia de la conversación y prohibir diagnósticos, puntuación global y afirmaciones no sustentadas.
+- [x] Persistir `model`, `promptVersion` y `rubricVersion` junto con el resultado.
+- [x] Implementar estado `INSUFFICIENT` sin inventar observaciones.
+- [x] Implementar `POST /practices/:id/feedback/retry` solo para fallos recuperables y sin crear un segundo resultado visible.
+- [x] Resolver vencimiento de arrendamiento y respuestas tardías sin duplicar feedback.
+- [x] Permitir solo prácticas propias, finalizadas y del proveedor correspondiente.
+- [x] Completar `GET /practices/:id/result` con métricas reales y feedback disponible.
+
+Detalle y evidencia: `specs/003-retroalimentacion/tasks.md`. La generación es manual;
+una solicitud al proveedor por intento. Falta aplicar las migraciones a Supabase al
+integrar en `main`.
 
 **Hecho cuando:** el feedback cita evidencia real, su estructura se valida, la elegibilidad se respeta y ningún reintento o respuesta tardía genera dos resultados.
 
