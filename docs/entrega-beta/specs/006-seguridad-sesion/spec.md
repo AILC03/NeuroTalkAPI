@@ -133,14 +133,9 @@ registrados y logs sin datos sensibles.
 | Consentimientos | Registrados al crear la cuenta, con versión de política |
 | Auditoría | Corregir lo posible y documentar cada riesgo restante |
 
-## Dudas abiertas
+## Decisiones sobre las dudas abiertas
 
-- [NECESITA ACLARACIÓN] ¿El registro debe exigir aceptación explícita de los tres
-  consentimientos en el cuerpo de la solicitud, o se registran automáticamente con la
-  versión vigente? Se propone exigir aceptación explícita.
-- [NECESITA ACLARACIÓN] ¿La revocación del consentimiento de IA debe impedir crear
-  prácticas reales de inmediato, o solo aplicar a prácticas nuevas? Se propone aplicar
-  solo a prácticas nuevas, sin alterar las existentes.
-- [NECESITA ACLARACIÓN] ¿Se acepta mantener las alertas de Prisma y `effect` si se
-  confirma que solo afectan a herramientas de desarrollo? Se propone aceptarlas con
-  justificación escrita.
+- El registro **exigirá aceptación explícita** de los tres consentimientos.
+- Revocar el consentimiento de IA **aplica solo a prácticas nuevas**.
+- Las alertas de Prisma y `effect` **se aceptan con justificación escrita** si se
+  confirma que solo afectan herramientas de desarrollo.
