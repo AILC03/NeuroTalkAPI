@@ -1,5 +1,131 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 6: seguridad, sesión y privacidad
+
+### Implementación
+
+- `TRUST_PROXY` desactivado por defecto; se activa solo detrás del proxy de Render y los límites usan la IP real en ese caso.
+- Registro con aceptación explícita de aviso de privacidad, procesamiento con IA y mayoría de edad; tres filas en `UserConsent` con la versión `beta-1` y exposición en `GET /users/me`.
+- `DELETE /users/me/consents/:type` revoca; sin consentimiento vigente de IA, las prácticas reales responden 403 `AI_CONSENT_REQUIRED` y el modo simulado sigue disponible.
+- Purga oportunista de sesiones y tokens vencidos o revocados hace más de siete días, sin bloquear la respuesta.
+- `overrides` de dependencias: `body-parser` 2.4.0 y `fast-uri` 3.1.9.
+- Documento nuevo `docs/sesion-web.md` con responsabilidades del servidor y del cliente.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 139 pruebas aprobadas con PostgreSQL de pruebas en contenedor local.
+- `npm audit`: de 5 alertas (4 altas, 1 moderada) a 3 altas, todas en herramientas de desarrollo de Prisma; justificación en `docs/seguridad-privacidad.md`.
+- Cobertura nueva: consentimientos, revocación con bloqueo de prácticas reales, purga sin afectar sesiones vigentes y confianza de proxy.
+
+### Pendiente
+
+- Diagnóstico real de cookies entre Vercel y Render desde un navegador; requiere abrir la web publicada.
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
+## 2026-11-29 — Etapa 5: correo, verificación y recuperación
+
+### Implementación
+
+- `src/email/`: cliente de Brevo con transporte inyectable, errores normalizados (`EMAIL_AUTH`, `EMAIL_QUOTA`, `EMAIL_TIMEOUT`, `EMAIL_ERROR`) y plantillas propias en español.
+- `src/auth/actionTokens.ts`: tokens de 32 bytes, solo hash en base, invalidación del anterior y consumo único con protección ante carreras.
+- Verificación de correo con caducidad de 24 h y recuperación de contraseña con 30 min; cambiar la contraseña revoca todas las sesiones.
+- Endpoints de correo con límite de 5 solicitudes por hora por usuario, IP y correo; respuesta uniforme para cuentas existentes e inexistentes.
+- Sin `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` y `APP_WEB_URL`, solo los endpoints de correo responden 503.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 128 pruebas aprobadas con PostgreSQL de pruebas en contenedor local; ninguna envía correos reales.
+- Cobertura nueva: tokens (hash, caducidad, invalidación, consumo único), verificación, recuperación con revocación de dos sesiones, plantillas, cliente Brevo con 401/429/5xx/timeout, rutas con 401/202/204/400/503/429.
+
+### Prueba real
+
+- 29 de noviembre de 2026: envío real con Brevo aceptado en 618 ms con la plantilla de
+  verificación. Hubo que corregir el nombre de la variable (`REVO_API_KEY` →
+  `BREVO_API_KEY`) y autorizar la IP en Brevo, que bloqueaba las solicitudes con 401.
+
+### Pendiente
+
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+- Página del cliente que consume `?verify=` y `?reset=` (guía del frontend).
+
+## 2026-11-29 — Etapa 4: historial avanzado y estadísticas
+
+### Implementación
+
+- `GET /practices` acepta `provider`, `from` y `to` con intervalo `[from,to)` en la zona horaria del perfil y devuelve `hasFeedback` por elemento.
+- `GET /api/v1/statistics` exige `provider` (`SIMULATED` o `GEMINI`) y devuelve período, zona horaria, definición de elegibilidad, totales, actividad diaria, distribución por categoría y dificultad, escenario frecuente y marca de empate.
+- La duración se calcula con los intervalos de `PracticeActivity`, excluyendo pausas; la agregación se resuelve en SQL parametrizado, sin cargar prácticas en memoria.
+- `src/statistics/time.ts` convierte fechas locales a instantes UTC con dos pasadas para tolerar cambios de horario y valida fechas inexistentes.
+- Período predeterminado de 30 días, máximo de 366; sin datos se devuelven ceros y listas vacías.
+
+### Verificación ejecutada
+
+- `npm run typecheck` y `npm test`: 96 pruebas aprobadas con PostgreSQL de pruebas en contenedor local.
+- Cobertura nueva: zona horaria y DST, validación de rangos, filtros combinados de historial, totales sin pausas, exclusión de prácticas sin participación o eliminadas, separación por proveedor, actividad por día local, distribuciones, empate de escenario y ruta REST con autorización.
+
+### Pendiente
+
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+- Integración del dashboard en el cliente (etapa posterior, fuera de este repositorio).
+
+## 2026-11-29 — Etapa 3: retroalimentación estructurada
+
+### Implementación
+
+- `src/feedback/`: rúbrica `beta-1`, prompt con esquema JSON, validación con evidencia literal, adaptador de Gemini con salida estructurada, servicio de estados y rutas.
+- El feedback se solicita manualmente sobre una práctica `COMPLETED` con proveedor real y al menos tres mensajes del usuario; con menos queda `INSUFFICIENT` sin llamar al proveedor.
+- Cada fortaleza y cada aspecto por practicar cita una frase que debe existir en los mensajes del usuario; si no se verifica, la salida se rechaza como `INVALID_OUTPUT`.
+- Bloqueo del proveedor y salida inválida no se sustituyen por texto simulado.
+- Repetición, concurrencia y reintento no crean un segundo resultado visible; `Feedback.sessionId` es único.
+- `strengths` y `practiceAreas` pasan a JSONB con evidencia y se añade `fallbackUsed`; la tabla estaba vacía.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 82 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales al proveedor.
+- Cobertura nueva: validación de salida y evidencia, adaptador con transporte falso, elegibilidad, `INSUFFICIENT`, `READY`, repetición sin nueva llamada, concurrencia, fallo/reintento, `BLOCKED`, `fallbackUsed`, cascada y REST con autorización.
+
+### Pendiente
+
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
+### Prueba real
+
+- 29 de noviembre de 2026: feedback `READY` en 1.3 s con `gemini-3.5-flash-lite`, dos
+  fortalezas y un aspecto por practicar, con evidencia verificada contra los mensajes
+  del usuario. Versiones `beta-1` y `feedback-1`. Consumo: 4 solicitudes.
+
+## 2026-11-29 — Etapa 2: conversación real con Gemini
+
+### Proveedor
+
+- Se fijó `gemini-3.5-flash-lite` (15 RPM, 250 000 TPM, 500 RPD). `gemini-3.8-flash` se descartó para el nivel gratuito por su límite de 20 solicitudes diarias.
+- `ConversationProvider` incorpora nombre y modelo; `ReplyOperation` guarda `provider`, `model` y `fallbackReason`, y `PracticeSession` guarda `fallbackMode`/`fallbackAt`.
+- El arranque en modo real construye el adaptador con clave, modelo y timeout; el cliente no elige proveedor.
+
+### Comportamiento
+
+- Se envían los últimos 20 turnos; la respuesta se sanea y se limita a 2 000 puntos Unicode.
+- Fallo técnico, cuota agotada, límite por minuto, timeout o respuesta inválida producen respuesta del simulador con `fallbackReason`.
+- Tres respaldos consecutivos degradan la práctica (`fallbackMode`) sin volver a llamar al proveedor.
+- Un bloqueo por políticas del proveedor deja la operación FAILED con `BLOCKED`; no se sustituye.
+- La pausa conserva una respuesta válida en curso y no reactiva el tiempo.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 59 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales a Gemini.
+- Pruebas nuevas: prompt y ventana, adaptador con transporte falso, saneado, respaldo por cuota, bloqueo sin respaldo, degradación y reintento tras fallo aislado.
+- **Prueba real el 29 de noviembre de 2026:** respuesta de `gemini-3.5-flash-lite` en ~1.5 s; recorrido local de una práctica y un envío, ambas operaciones `READY` con `provider: GEMINI` y sin respaldo. Consumo aproximado: 5 solicitudes del nivel gratuito.
+- La prueba real detectó que un escenario iniciado por el personaje enviaba contenido vacío y caía al simulador con `EMPTY`; corregido con un turno inicial explícito y su prueba.
+
+### Pendiente
+
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+- Activar `CONVERSATION_PROVIDER=GEMINI` y `GEMINI_API_KEY` en Render cuando se decida publicar la Beta.
+
 ## 2026-11-19 — Docker, Supabase y despliegues web
 
 ### Base remota

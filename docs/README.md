@@ -26,6 +26,8 @@ Las reglas identificadas como RN y los requisitos RF/RNF permiten vincular prueb
 | `validacion-inicial.md` | Comprobaciones ejecutadas y alertas de dependencias |
 | `desarrollo-local.md` | Implementación actual, ejecución local y bloqueos de conexión |
 | `registro-desarrollo.md` | Cambios implementados y evidencias por módulo |
+| `pendientes-beta.md` | Pendientes del backend para la entrega funcional de la Beta |
+| `entrega-beta/` | Entrega de la Beta: pendientes y specs por etapa |
 | `adr/` | Decisiones arquitectónicas |
 
 ## Supuestos y pendientes antes de la Beta pública

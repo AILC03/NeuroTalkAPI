@@ -4,28 +4,51 @@ import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { AppError } from "../http/errors.js";
 import { parseInput } from "../http/validation.js";
 import { canonical, configurationSchema, parseCustomContext, snapshotSchema } from "../scenarios/configuration.js";
-import { SimulatedProvider, type ConversationProvider } from "../conversation/provider.js";
+import { SimulatedProvider, ProviderError, type ConversationProvider } from "../conversation/provider.js";
 import { completeClosing, endActivity, lockPractice, normalize, pendingReplies, REPLY_LEASE_MS, unfinished, type Tx } from "./state.js";
+import { CONSECUTIVE_FALLBACK_LIMIT, PROMPT_HISTORY_LIMIT } from "../config/limits.js";
+import { parseRange } from "../statistics/time.js";
+import { hasActiveAiConsent } from "../auth/consents.js";
+import type { ProviderFailure } from "../conversation/provider.js";
 
 const viewInclude = { activities: true, _count: { select: { messages: true } },
-  replyOperations: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true, errorCode: true } } } satisfies Prisma.PracticeSessionInclude;
+  feedback: { select: { id: true } },
+  replyOperations: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true, errorCode: true, provider: true, fallbackReason: true } } } satisfies Prisma.PracticeSessionInclude;
 type PracticeView = Prisma.PracticeSessionGetPayload<{ include: typeof viewInclude }>;
 type CreateInput = { clientRequestId: string; scenarioId: string; difficulty: "EASY" | "MEDIUM" | "HARD"; customContext: Record<string, string> };
-export type ListInput = { scope?: "unfinished"; status?: "ACTIVE" | "PAUSED" | "CLOSING" | "COMPLETED"; difficulty?: "EASY" | "MEDIUM" | "HARD"; scenarioId?: string; limit: number; cursor?: string };
+export type ListInput = { scope?: "unfinished"; status?: "ACTIVE" | "PAUSED" | "CLOSING" | "COMPLETED"; difficulty?: "EASY" | "MEDIUM" | "HARD"; scenarioId?: string;
+  provider?: "SIMULATED" | "GEMINI"; from?: string; to?: string; limit: number; cursor?: string };
 
 function conflict(code: string, message: string): never { throw new AppError(409, code, message); }
 
 export class PracticeService {
   constructor(private readonly db: PrismaClient, private readonly provider: ConversationProvider = new SimulatedProvider(), private readonly clock: () => Date = () => new Date()) {}
 
+  /** Proveedor efectivo: un proveedor sin nombre declarado se considera simulado. */
+  private get providerName() { return this.provider.name ?? "SIMULATED"; }
+
+  /** Genera con un proveedor concreto sin propagar detalles del fallo. */
+  private async generateWith(provider: ConversationProvider, input: Parameters<ConversationProvider["generate"]>[0]) {
+    try {
+      const generated = await provider.generate(input);
+      const text = generated.trim();
+      return text.length ? text : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private readonly fallback = new SimulatedProvider();
+
   private dto(row: PracticeView) {
     const snapshot = snapshotSchema.parse(row.scenarioSnapshot);
     const now = this.clock().getTime();
     const seconds = Math.floor(row.activities.reduce((sum, interval) => sum + Math.max(0, (interval.endedAt?.getTime() ?? Math.min(now, row.lastInteractionAt.getTime() + 15 * 60_000)) - interval.startedAt.getTime()), 0) / 1000);
     return { id: row.id, scenarioId: snapshot.scenarioId, scenarioTitle: snapshot.title, category: snapshot.category, aiRole: snapshot.aiRole,
-      difficulty: row.difficulty, provider: row.provider, status: row.status, customContext: row.customContext,
+      difficulty: row.difficulty, provider: row.provider, providerModel: row.providerModel, status: row.status, customContext: row.customContext,
       userMessageCount: row.userMessageCount, messageCount: row._count.messages, remainingUserMessages: 30 - row.userMessageCount,
       limitWarning: row.userMessageCount >= 25, practiceDurationSeconds: seconds, feedbackStatus: row.feedbackStatus,
+      fallbackMode: row.fallbackMode, hasFeedback: row.feedback !== null,
       latestReply: row.replyOperations[0] ?? null,
       startedAt: row.startedAt, pausedAt: row.pausedAt, finishedAt: row.finishedAt, pauseReason: row.pauseReason, finishReason: row.finishReason };
   }
@@ -43,6 +66,10 @@ export class PracticeService {
     const result = await this.db.$transaction(async (tx) => {
       const users = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       if (!users.length) throw new AppError(401, "UNAUTHENTICATED", "Inicia sesión nuevamente.");
+      // El modo real exige consentimiento vigente de procesamiento con IA.
+      if (this.providerName !== "SIMULATED" && !await hasActiveAiConsent(tx, userId)) {
+        throw new AppError(403, "AI_CONSENT_REQUIRED", "Acepta el procesamiento con IA en tu perfil para practicar con el modelo real.");
+      }
       const existing = await tx.practiceSession.findUnique({ where: { userId_clientRequestId: { userId, clientRequestId: input.clientRequestId } } });
       if (existing) {
         const snapshot = snapshotSchema.parse(existing.scenarioSnapshot);
@@ -64,7 +91,9 @@ export class PracticeService {
         initiator: version.initiator, context: version.context, configuration });
       const now = this.clock();
       const practice = await tx.practiceSession.create({ data: { userId, scenarioVersionId: version.id, clientRequestId: input.clientRequestId,
-        scenarioSnapshot: snapshot, customContext, difficulty: input.difficulty, provider: "SIMULATED", feedbackStatus: "NOT_AVAILABLE",
+        scenarioSnapshot: snapshot, customContext, difficulty: input.difficulty, provider: this.providerName,
+        providerModel: this.providerName === "SIMULATED" ? null : this.provider.model ?? null,
+        feedbackStatus: "NOT_AVAILABLE",
         startedAt: now, lastInteractionAt: now, activities: { create: { startedAt: now } } } });
       const initial = snapshot.initiator === "ASSISTANT" ? await tx.replyOperation.create({ data: { sessionId: practice.id } }) : null;
       return { id: practice.id, created: true, initialId: initial?.id };
@@ -81,9 +110,17 @@ export class PracticeService {
       try { after = z.object({ id: z.uuid(), startedAt: z.iso.datetime() }).strict().parse(JSON.parse(Buffer.from(input.cursor, "base64url").toString())); }
       catch { throw new AppError(400, "INVALID_CURSOR", "Cursor inválido."); }
     }
+    // El rango se interpreta en la zona horaria del perfil, no en UTC.
+    let range: { from: Date; to: Date } | undefined;
+    if (input.from || input.to) {
+      const profile = await this.db.user.findUniqueOrThrow({ where: { id: userId }, select: { timeZone: true } });
+      range = parseRange({ from: input.from, to: input.to, timeZone: profile.timeZone });
+    }
     const rows = await this.db.practiceSession.findMany({ where: {
       userId, status: input.scope === "unfinished" ? { in: [...unfinished] } : input.status,
-      difficulty: input.difficulty, ...(input.scenarioId ? { scenarioVersion: { scenarioId: input.scenarioId } } : {}),
+      difficulty: input.difficulty, provider: input.provider,
+      ...(range ? { startedAt: { gte: range.from, lt: range.to } } : {}),
+      ...(input.scenarioId ? { scenarioVersion: { scenarioId: input.scenarioId } } : {}),
       ...(after ? { OR: [{ startedAt: { lt: new Date(after.startedAt) } }, { startedAt: new Date(after.startedAt), id: { lt: after.id } }] } : {}),
     }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], take: input.limit + 1, include: viewInclude });
     const page = rows.slice(0, input.limit);
@@ -95,8 +132,15 @@ export class PracticeService {
   async messages(userId: string, id: string, limit: number, cursor?: number) {
     await this.get(userId, id);
     const rows = await this.db.message.findMany({ where: { sessionId: id, sequence: { gt: cursor ?? 0 } }, orderBy: { sequence: "asc" }, take: limit + 1,
-      select: { id: true, role: true, content: true, sequence: true, clientMessageId: true, createdAt: true } });
-    const items = rows.slice(0, limit);
+      select: { id: true, role: true, content: true, sequence: true, clientMessageId: true, createdAt: true,
+        replyOperation: { select: { provider: true, fallbackReason: true } } } });
+    const items = rows.slice(0, limit).map((row) => ({
+      ...row,
+      replyOperation: undefined,
+      // Origen de la respuesta: nulo en mensajes del usuario.
+      provider: row.replyOperation?.provider ?? null,
+      fallbackReason: row.replyOperation?.fallbackReason ?? null,
+    }));
     return { items, nextCursor: rows.length > limit ? String(items.at(-1)!.sequence) : null };
   }
 
@@ -143,15 +187,45 @@ export class PracticeService {
       const attemptId = randomUUID();
       await tx.replyOperation.update({ where: { id: op.id }, data: { status: "PROCESSING", attemptId, leaseUntil: new Date(now.getTime() + REPLY_LEASE_MS), attemptCount: { increment: 1 }, errorCode: null } });
       const turn = op.sourceMessage ? await tx.message.count({ where: { sessionId: id, role: "USER", sequence: { lte: op.sourceMessage.sequence } } }) : 0;
+      // Ventana de turnos: el mensaje que origina la respuesta queda incluido al final.
+      const recent = await tx.message.findMany({
+        where: { sessionId: id, ...(op.sourceMessage ? { sequence: { lte: op.sourceMessage.sequence } } : { sequence: { lt: 0 } }) },
+        orderBy: { sequence: "desc" }, take: PROMPT_HISTORY_LIMIT, select: { role: true, content: true },
+      });
       return { attemptId, snapshot: snapshotSchema.parse(row.scenarioSnapshot), customContext: z.record(z.string(), z.string()).parse(row.customContext),
-        difficulty: row.difficulty, userTurn: turn, sourceText: op.sourceMessage?.content ?? null };
+        difficulty: row.difficulty, userTurn: turn, sourceText: op.sourceMessage?.content ?? null,
+        history: recent.reverse(), fallbackMode: row.fallbackMode };
     });
     if (!claim) return;
+
     let content: string | undefined;
-    try {
-      const generated = await this.provider.generate(claim);
-      content = z.string().trim().min(1).max(6000).parse(generated);
-    } catch { /* Solo persistir un código seguro, no contenido/errores del proveedor. */ }
+    let usedProvider: "SIMULATED" | "GEMINI" = this.providerName;
+    let fallbackReason: ProviderFailure | "DEGRADED" | null = null;
+    let failureCode: string | null = null;
+
+    if (this.providerName === "SIMULATED") {
+      content = await this.generateWith(this.provider, claim);
+    } else if (claim.fallbackMode) {
+      // Práctica ya degradada: no se vuelve a gastar cuota en esta sesión.
+      usedProvider = "SIMULATED";
+      fallbackReason = "DEGRADED";
+      content = await this.generateWith(this.fallback, claim);
+    } else {
+      try {
+        content = (await this.provider.generate(claim)).trim();
+      } catch (error) {
+        const reason = error instanceof ProviderError ? error.reason : "ERROR";
+        if (reason === "BLOCKED") {
+          // El bloqueo por políticas del proveedor no se sustituye por el simulador.
+          failureCode = "BLOCKED";
+        } else {
+          usedProvider = "SIMULATED";
+          fallbackReason = reason;
+          content = await this.generateWith(this.fallback, claim);
+        }
+      }
+    }
+
     await this.db.$transaction(async (tx) => {
       // Borrado durante generación: no recrear ni devolver datos tardíos.
       const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "PracticeSession" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
@@ -164,9 +238,22 @@ export class PracticeService {
         await tx.message.create({ data: { sessionId: id, role: "ASSISTANT", content, replyOperationId: op.id,
           sequence: (max._max.sequence ?? 0) + 1, createdAt: this.clock() } });
       }
-      await tx.replyOperation.update({ where: { id: op.id }, data: { status: content ? "READY" : "FAILED", attemptId: null,
-        leaseUntil: null, errorCode: content ? null : "SIMULATION_FAILED", promptVersion: "simulated-1" } });
+      await tx.replyOperation.update({ where: { id: op.id }, data: {
+        status: content ? "READY" : "FAILED", attemptId: null, leaseUntil: null,
+        errorCode: content ? null : failureCode ?? "PROVIDER_FAILED",
+        provider: content ? usedProvider : null,
+        model: content && usedProvider !== "SIMULATED" ? this.provider.model ?? null : null,
+        fallbackReason: content ? fallbackReason : null,
+        promptVersion: usedProvider === "SIMULATED" ? "simulated-1" : "gemini-1",
+      } });
       if (content && row.status === "ACTIVE") await tx.practiceSession.update({ where: { id }, data: { lastInteractionAt: this.clock() } });
+      if (content && usedProvider === "SIMULATED" && !row.fallbackMode) {
+        const recent = await tx.replyOperation.findMany({ where: { sessionId: id, status: "READY" },
+          orderBy: { createdAt: "desc" }, take: CONSECUTIVE_FALLBACK_LIMIT, select: { fallbackReason: true } });
+        if (recent.length === CONSECUTIVE_FALLBACK_LIMIT && recent.every((item) => item.fallbackReason !== null)) {
+          await tx.practiceSession.update({ where: { id }, data: { fallbackMode: true, fallbackAt: this.clock() } });
+        }
+      }
       await completeClosing(tx, row, this.clock());
     });
   }
@@ -176,7 +263,8 @@ export class PracticeService {
     await this.processReply(userId, id, operationId);
     const op = await this.db.replyOperation.findFirst({ where: { id: operationId, sessionId: id, session: { userId } }, include: { generatedReply: true } });
     if (!op) throw new AppError(404, "NOT_FOUND", "Respuesta no encontrada.");
-    return { id: op.id, status: op.status, errorCode: op.errorCode, message: op.generatedReply ? this.publicMessage(op.generatedReply) : null };
+    return { id: op.id, status: op.status, errorCode: op.errorCode, provider: op.provider, fallbackReason: op.fallbackReason,
+      message: op.generatedReply ? this.publicMessage(op.generatedReply) : null };
   }
 
   async retry(userId: string, id: string, operationId: string) {
@@ -241,6 +329,23 @@ export class PracticeService {
 
   async result(userId: string, id: string) {
     const practice = await this.get(userId, id);
-    return { practice, feedback: null, notice: "La retroalimentación con inteligencia artificial estará disponible en una siguiente versión." };
+    const stored = await this.db.feedback.findUnique({ where: { sessionId: id } });
+    if (stored) {
+      return { practice, feedback: {
+        summary: stored.summary, strengths: stored.strengths, practiceAreas: stored.practiceAreas,
+        suggestion: stored.suggestion, fallbackUsed: stored.fallbackUsed, model: stored.model,
+        rubricVersion: stored.rubricVersion,
+      } };
+    }
+    const notice = practice.feedbackStatus === "INSUFFICIENT"
+      ? "La práctica no tiene participación suficiente para una retroalimentación."
+      : practice.feedbackStatus === "NOT_AVAILABLE"
+        ? "La retroalimentación no está disponible para prácticas simuladas."
+        : practice.feedbackStatus === "FAILED"
+          ? "La retroalimentación no pudo generarse. Puedes reintentarla."
+          : practice.feedbackStatus === "PROCESSING" || practice.feedbackStatus === "PENDING"
+            ? "La retroalimentación se está generando."
+            : "Puedes solicitar retroalimentación de esta práctica.";
+    return { practice, feedback: null, notice };
   }
 }

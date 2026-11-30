@@ -40,3 +40,34 @@ Los términos y el aviso legal definitivo deben revisarse para el contexto de op
 Avance 2: modo SIMULATED sin clave ni llamadas OpenAI. Beta: habilitación explícita con presupuesto, límites de tokens y de solicitudes; revisar controles de gasto del proveedor sin suponer que una alerta impone un corte duro. Si falta presupuesto/configuración, rechazar inicio real con mensaje claro.
 
 Separar base de desarrollo y demostración. Configurar conexión cifrada a Supabase, revisar límites de conexiones y no exponer una API de tablas accesible anónimamente. Revisar configuraciones de registros en Render/Vercel, no solo las del código. Health check público solo con estado, sin credenciales ni contenido sensible.
+
+## Riesgos de dependencias revisados (29 de noviembre de 2026)
+
+`npm audit` reportaba cinco alertas. Se corrigieron dos con `overrides`:
+
+| Paquete | Corrección | Motivo |
+| --- | --- | --- |
+| `body-parser` | 2.3.0 → 2.4.0 | DoS por bytes sobrantes tras cuerpo comprimido; afecta a `express.json()` en todas las rutas |
+| `fast-uri` | 3.1.8 → 3.1.9 | Suplantación de esquema y confusión de host |
+
+Quedan **tres alertas altas** en `prisma`, `@prisma/config` y `effect` (ReDoS en las
+plantillas de `effect`). Se aceptan con esta justificación:
+
+- `prisma` es `devDependency` y el contenedor de producción ejecuta `node dist/server.js`;
+  el CLI no se usa en runtime.
+- El cliente de Prisma generado no incluye `effect` en el camino de las consultas de la
+  API.
+- `npm audit fix --force` propone degradar Prisma a 6.12.0, lo que contradice la versión
+  fijada y rompería las migraciones verificadas.
+
+Revisar de nuevo antes de publicar si aparece una versión parcheada de Prisma 7.
+
+## Consentimientos y retención
+
+- El registro exige aceptación explícita del aviso de privacidad, el procesamiento con IA
+  y la declaración de mayoría de edad, con versión de política registrada.
+- Revocar el consentimiento de IA impide crear prácticas nuevas en modo real; el modo
+  simulado sigue disponible.
+- Sesiones y tokens caducados o revocados se purgan pasados siete días, de forma
+  oportunista en login, registro y refresh.
+- Los enlaces de correo son de un solo uso y solo se guarda su hash.

@@ -7,13 +7,14 @@ import { createDatabase } from "../src/db/client.js";
 import { seedScenarios } from "../src/scenarios/seed.js";
 import { ScenarioService } from "../src/scenarios/service.js";
 import { PracticeService } from "../src/practices/service.js";
-import { SimulatedProvider, type ConversationProvider } from "../src/conversation/provider.js";
+import { SimulatedProvider, ProviderError, type ConversationProvider } from "../src/conversation/provider.js";
 import { configurationSchema, snapshotSchema } from "../src/scenarios/configuration.js";
 import { messageInput } from "../src/practices/routes.js";
 import { AuthService } from "../src/auth/service.js";
 import { signAccess } from "../src/auth/security.js";
 import { createApp } from "../src/app.js";
 import { parseEnv } from "../src/config/env.js";
+import { REPLY_LEASE_MS } from "../src/config/limits.js";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -44,6 +45,12 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
     const user = await db.user.create({ data: { email: `practices-${randomUUID()}@example.test`, displayName: "Prueba de módulos", passwordHash: "not-a-real-login-hash" } });
     const other = await db.user.create({ data: { email: `other-${randomUUID()}@example.test`, displayName: "Otra cuenta ficticia", passwordHash: "not-a-real-login-hash" } });
     ids.push(user.id, other.id);
+    // Consentimiento de IA vigente para las prácticas con proveedor real.
+    await db.userConsent.createMany({ data: [
+      { userId: user.id, type: "PRIVACY_NOTICE", policyVersion: "beta-1" },
+      { userId: user.id, type: "AI_PROCESSING", policyVersion: "beta-1" },
+      { userId: user.id, type: "ADULT_DECLARATION", policyVersion: "beta-1" },
+    ] });
     const scenarios = new ScenarioService(db);
     const catalog = await scenarios.list({});
     const interview = catalog.items.find((item) => item.title === "Entrevista de trabajo")!;
@@ -72,10 +79,85 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       assert.equal(first.practice.id, second.practice.id);
       assert.equal(first.practice.messageCount, 1);
       assert.equal(first.practice.latestReply?.status, "READY");
+      assert.equal(first.practice.provider, "SIMULATED");
+      assert.equal(first.practice.providerModel, null);
       await assert.rejects(service.create(user.id, { ...body, difficulty: "HARD" }), { code: "IDEMPOTENCY_CONFLICT" });
       await assert.rejects(service.create(user.id, { ...input(), customContext: { unknown: "dato" } }), { status: 400 });
       const ownStart = await service.create(user.id, input(teacher.id));
       assert.equal(ownStart.practice.messageCount, 0);
+      await clear();
+    });
+
+    await suite.test("persiste proveedor y modelo del adaptador que generó la práctica", async () => {
+      const real = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.8-flash",
+        async generate() { return "Respuesta de prueba"; } });
+      const created = await real.create(user.id, input());
+      assert.equal(created.practice.provider, "GEMINI");
+      assert.equal(created.practice.providerModel, "gemini-3.8-flash");
+      const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } });
+      assert.equal(stored.provider, "GEMINI");
+      assert.equal(stored.providerModel, "gemini-3.8-flash");
+      await clear();
+    });
+
+    await suite.test("el fallo técnico responde con simulador identificado", async () => {
+      const failing = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { throw new ProviderError("QUOTA"); } });
+      const created = await failing.create(user.id, input());
+      assert.equal(created.practice.latestReply?.status, "READY");
+      assert.equal(created.practice.latestReply?.provider, "SIMULATED");
+      assert.equal(created.practice.latestReply?.fallbackReason, "QUOTA");
+      const messages = await failing.messages(user.id, created.practice.id, 20);
+      assert.equal(messages.items.length, 1);
+      assert.equal(messages.items[0]!.role, "ASSISTANT");
+      await clear();
+    });
+
+    await suite.test("el bloqueo de seguridad no se sustituye por el simulador", async () => {
+      const blocked = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { throw new ProviderError("BLOCKED"); } });
+      const created = await blocked.create(user.id, input());
+      assert.equal(created.practice.latestReply?.status, "FAILED");
+      assert.equal(created.practice.latestReply?.errorCode, "BLOCKED");
+      assert.equal(created.practice.status, "ACTIVE");
+      const messages = await blocked.messages(user.id, created.practice.id, 20);
+      assert.equal(messages.items.length, 0);
+      await clear();
+    });
+
+    await suite.test("tres respaldos consecutivos degradan la práctica y dejan de llamar al proveedor", async () => {
+      let calls = 0;
+      const failing = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { calls += 1; throw new ProviderError("RATE_LIMIT"); } });
+      const created = await failing.create(user.id, input());
+      assert.equal(created.practice.fallbackMode, false);
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Primera" });
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Segunda" });
+      const degraded = await failing.get(user.id, created.practice.id);
+      assert.equal(degraded.fallbackMode, true);
+      const before = calls;
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Tercera" });
+      assert.equal(calls, before, "una práctica degradada no debe volver a llamar al proveedor");
+      const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } });
+      assert.equal(stored.fallbackMode, true);
+      assert.ok(stored.fallbackAt);
+      const latest = await db.replyOperation.findFirstOrThrow({ where: { sessionId: created.practice.id }, orderBy: { createdAt: "desc" } });
+      assert.equal(latest.fallbackReason, "DEGRADED");
+      await clear();
+    });
+
+    await suite.test("un respaldo aislado vuelve a intentar el proveedor real", async () => {
+      let calls = 0;
+      const flaky = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { calls += 1; if (calls === 1) throw new ProviderError("TIMEOUT"); return "Respuesta real."; } });
+      const created = await flaky.create(user.id, input());
+      assert.equal(created.practice.latestReply?.provider, "SIMULATED");
+      await flaky.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Hola de nuevo" });
+      const latest = await db.replyOperation.findFirstOrThrow({ where: { sessionId: created.practice.id }, orderBy: { createdAt: "desc" } });
+      assert.equal(latest.provider, "GEMINI");
+      assert.equal(latest.fallbackReason, null);
+      assert.equal(latest.model, "gemini-3.5-flash-lite");
+      assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } })).fallbackMode, false);
       await clear();
     });
 
@@ -110,7 +192,7 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const next = await service.messages(user.id, practice.id, 10, Number(page.nextCursor));
       assert.equal(page.items.length, 10); assert.equal(next.items[0]!.sequence, 11);
       const result = await service.result(user.id, practice.id);
-      assert.equal(result.feedback, null); assert.match(result.notice, /siguiente versión/);
+      assert.equal(result.feedback, null); assert.match(result.notice, /no está disponible para prácticas simuladas/);
       await clear();
     });
 
@@ -195,7 +277,7 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const practice = (await recoverable.create(user.id, input(teacher.id))).practice;
       const task = recoverable.send(user.id, practice.id, { clientMessageId: randomUUID(), content: "Mi duda" });
       await entered.promise;
-      now = new Date(now.getTime() + 61_000);
+      now = new Date(now.getTime() + REPLY_LEASE_MS + 1_000);
       const expired = await recoverable.get(user.id, practice.id);
       assert.equal(expired.latestReply?.status, "FAILED");
       await recoverable.retry(user.id, practice.id, expired.latestReply!.id);
@@ -236,6 +318,31 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       }
     });
 
+    await suite.test("filtros de historial por proveedor, fechas y feedback", async () => {
+      const real = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { return "Respuesta ficticia."; } });
+      const simulated = await service.create(user.id, input());
+      await service.send(user.id, simulated.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      await service.finish(user.id, simulated.practice.id);
+      const gemini = await real.create(user.id, input());
+      await real.send(user.id, gemini.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      await real.finish(user.id, gemini.practice.id);
+
+      const onlyGemini = await service.list(user.id, { provider: "GEMINI", limit: 20 });
+      assert.equal(onlyGemini.items.length, 1);
+      assert.equal(onlyGemini.items[0]!.id, gemini.practice.id);
+      assert.equal(onlyGemini.items[0]!.hasFeedback, false);
+
+      const profile = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { timeZone: true } });
+      const localToday = new Intl.DateTimeFormat("en-CA", { timeZone: profile.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const withRange = await service.list(user.id, { from: localToday, limit: 20 });
+      assert.ok(withRange.items.length >= 2);
+      const past = await service.list(user.id, { from: "2020-01-01", to: "2020-01-02", limit: 20 });
+      assert.equal(past.items.length, 0);
+      await assert.rejects(service.list(user.id, { from: "2026-05-02", to: "2026-05-01", limit: 20 }), { status: 400 });
+      await clear();
+    });
+
     await suite.test("rutas REST usan PostgreSQL y no exponen snapshot interno", async () => {
       const secret = "test-http-secret-at-least-32-characters";
       const auth = new AuthService(db, secret);
@@ -250,6 +357,15 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const sent = await request(app).post(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`)
         .send({ clientMessageId: randomUUID(), content: "Ejemplo ficticio" }).expect(202);
       assert.equal(sent.body.practice.userMessageCount, 1);
+      assert.equal(sent.body.practice.provider, "SIMULATED");
+      assert.equal(sent.body.practice.providerModel, null);
+      assert.equal(sent.body.practice.fallbackMode, false);
+      const messages = await request(app).get(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`).expect(200);
+      const assistant = messages.body.items.filter((item: { role: string }) => item.role === "ASSISTANT");
+      assert.ok(assistant.length > 0);
+      assert.equal(assistant.at(-1).provider, "SIMULATED");
+      assert.equal(assistant.at(-1).fallbackReason, null);
+      assert.equal(messages.body.items.find((item: { role: string }) => item.role === "USER").provider, null);
       await request(app).post(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`)
         .send({ clientMessageId: randomUUID(), content: "hola", role: "ASSISTANT" }).expect(400);
       await request(app).post(`/api/v1/practices/${id}/finish`).set("Authorization", `Bearer ${token}`).expect(200);

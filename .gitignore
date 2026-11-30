@@ -6,3 +6,9 @@ dist/
 coverage/
 src/generated/prisma/
 *.log
+
+# Skills locales de agentes (npx skills / prisma skills); no son codigo del proyecto.
+/.agents/
+/.claude/
+/.windsurf/
+/skills-lock.json

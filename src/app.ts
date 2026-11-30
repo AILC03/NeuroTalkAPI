@@ -11,10 +11,21 @@ import type { ScenarioService } from "./scenarios/service.js";
 import { createScenarioRoutes } from "./scenarios/routes.js";
 import type { PracticeService } from "./practices/service.js";
 import { createPracticeRoutes } from "./practices/routes.js";
+import type { FeedbackService } from "./feedback/service.js";
+import { createFeedbackRoutes } from "./feedback/routes.js";
+import type { StatisticsService } from "./statistics/service.js";
+import { createStatisticsRoutes } from "./statistics/routes.js";
 
-export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenarios: ScenarioService; practices: PracticeService }) {
+export function createApp(config: AppConfig, auth?: AuthApi, modules?: {
+  scenarios: ScenarioService;
+  practices: PracticeService;
+  feedback?: FeedbackService | null;
+  statistics?: StatisticsService | null;
+}) {
   const app = express();
   app.disable("x-powered-by");
+  // Solo se confía en el proxy cuando la configuración lo indica explícitamente.
+  app.set("trust proxy", config.TRUST_PROXY);
   app.use((_req, res, next) => {
     res.locals.requestId = randomUUID();
     res.setHeader("X-Request-Id", res.locals.requestId);
@@ -36,7 +47,7 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenari
   app.use(cookieParser());
   // Liveness únicamente: todavía no certifica conexión con PostgreSQL.
   app.get("/api/v1/health", (_req, res) => {
-    res.json({ status: "ok", service: "neurotalk-api", mode: "SIMULATED" });
+    res.json({ status: "ok", service: "neurotalk-api", mode: config.CONVERSATION_PROVIDER });
   });
   if (auth) app.use("/api/v1", createAuthRoutes(auth, config));
   else app.use(["/api/v1/auth", "/api/v1/users"], (_req, _res, next) => {
@@ -44,6 +55,8 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: { scenari
   });
   if (auth && modules) {
     app.use("/api/v1/scenarios", createScenarioRoutes(modules.scenarios, auth));
+    app.use("/api/v1/statistics", createStatisticsRoutes(modules.statistics ?? null, auth));
+    app.use("/api/v1/practices", createFeedbackRoutes(modules.feedback ?? null, auth));
     app.use("/api/v1/practices", createPracticeRoutes(modules.practices, auth));
   }
   app.use((_req, _res, next) => {

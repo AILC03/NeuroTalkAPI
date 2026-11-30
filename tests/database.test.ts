@@ -23,12 +23,12 @@ test("PostgreSQL real: registro, hash, rotación concurrente, logout y cascada d
   const email = `integration-${randomUUID()}@example.test`;
   let id: string | undefined;
   try {
-    const user = await auth.register({ displayName: "Prueba ficticia", email, password: "integration-password-123" });
+    const user = await auth.register({ displayName: "Prueba ficticia", email, password: "integration-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } });
     id = user.id;
     const stored = await db.user.findUniqueOrThrow({ where: { id } });
     assert.notEqual(stored.passwordHash, "integration-password-123");
     assert.equal("passwordHash" in user, false);
-    await assert.rejects(auth.register({ displayName: "Duplicado", email, password: "integration-password-123" }));
+    await assert.rejects(auth.register({ displayName: "Duplicado", email, password: "integration-password-123", acceptances: { privacyNotice: true, aiProcessing: true, adultDeclaration: true } }));
     await assert.rejects(auth.login(email, "wrong-password"));
     const login = await auth.login(email, "integration-password-123");
     const identity = await auth.authenticate(login.accessToken);

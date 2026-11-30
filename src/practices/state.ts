@@ -1,8 +1,9 @@
 import type { Prisma, PracticeSession } from "../generated/prisma/client.js";
 import { AppError } from "../http/errors.js";
+import { REPLY_LEASE_MS } from "../config/limits.js";
 
 export const INACTIVITY_MS = 15 * 60 * 1000;
-export const REPLY_LEASE_MS = 60_000;
+export { REPLY_LEASE_MS };
 export const unfinished = ["ACTIVE", "PAUSED", "CLOSING"] as const;
 export const pendingReplies = ["PENDING", "PROCESSING"] as const;
 export type Tx = Prisma.TransactionClient;

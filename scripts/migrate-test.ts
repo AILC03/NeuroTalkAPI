@@ -7,8 +7,12 @@ let valid = false;
 try {
   const url = new URL(connection ?? "");
   valid = ["postgres:", "postgresql:"].includes(url.protocol) && /_test$/i.test(url.pathname);
-  const development = process.env.DATABASE_URL;
-  if (development) {
+  // Datos históricos: prisma.config.ts usa DIRECT_URL para migraciones, así que hay
+  // que rechazar también un destino de pruebas que coincida con cualquiera de las
+  // dos conexiones de desarrollo.
+  for (const name of ["DATABASE_URL", "DIRECT_URL"] as const) {
+    const development = process.env[name];
+    if (!development) continue;
     const dev = new URL(development);
     if (url.hostname.toLowerCase() === dev.hostname.toLowerCase()
       && (url.port || "5432") === (dev.port || "5432") && url.pathname === dev.pathname) valid = false;
@@ -21,7 +25,9 @@ if (!valid || !connection) {
 } else {
   const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
   const result = spawnSync(process.execPath, [cli, "migrate", "deploy"], {
-    stdio: "inherit", env: { ...process.env, DATABASE_URL: connection },
+    // DIRECT_URL tiene prioridad en prisma.config.ts: reescribirla evita que el
+    // comando de pruebas apunte a la base de desarrollo.
+    stdio: "inherit", env: { ...process.env, DATABASE_URL: connection, DIRECT_URL: connection },
   });
   process.exitCode = result.status ?? 1;
 }
