@@ -1,5 +1,31 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 7: validación y entrega (`beta-v1`)
+
+### Verificación previa
+
+- `typecheck`, `build` y `prisma validate` correctos; **139 pruebas aprobadas** sin omisiones.
+- `npm audit`: 3 alertas altas en herramientas de desarrollo de Prisma, justificadas en `seguridad-privacidad.md`.
+- Sin secretos versionados: `.env` ignorado y ninguna clave en archivos rastreados.
+
+### Migraciones y despliegue
+
+- Siete migraciones aplicadas a Supabase con la conexión de sesión; enum `SIMULATED`/`GEMINI`, columnas nuevas y las dos prácticas existentes conservan `SIMULATED`.
+- `dev` fusionada en `main` (`f7d36bd`) y desplegada en Render; `health` responde `mode: "GEMINI"`.
+
+### Recorrido desplegado
+
+Cuenta ficticia creada y eliminada en la misma ejecución: registro con consentimientos, login, refresh rotado, catálogo, práctica real con tres turnos `GEMINI` sin respaldo, cierre, feedback `READY` con 2 fortalezas y 1 aspecto, estadísticas por proveedor y borrado con 401 posterior. Duración total: 25.7 s.
+
+Evidencia completa: `docs/evidencias/2026-11-29-beta-v1.md`.
+
+### Limitaciones registradas
+
+- Cookies entre Vercel y Render no validadas desde navegador real; el recorrido usó `platform: "android"`.
+- Envío de correo desde Render no probado; el envío real se verificó en local.
+- El cliente web no consume aún consentimientos, feedback ni estadísticas.
+- Sin pruebas Android.
+
 ## 2026-11-29 — Etapa 6: seguridad, sesión y privacidad
 
 ### Implementación

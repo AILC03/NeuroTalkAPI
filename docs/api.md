@@ -1,6 +1,6 @@
 # Contrato REST preliminar
 
-Base `/api/v1`, JSON UTF-8, fechas ISO 8601 UTC, UUID. **Contrato parcialmente implementado:** health, autenticación/perfil, escenarios, prácticas, mensajes/operaciones y resultado básico ya están implementados y probados con PostgreSQL local. Feedback real, estadísticas, correo y filtros avanzados indicados como Beta siguen pendientes. Ver `registro-desarrollo.md` para evidencias.
+Base `/api/v1`, JSON UTF-8, fechas ISO 8601 UTC, UUID. **Backend implementado y desplegado (`beta-v1`):** health, autenticación y perfil con consentimientos, verificación y recuperación por correo, escenarios, prácticas, mensajes/operaciones, resultado con feedback, historial filtrado y estadísticas. El cliente web todavía no consume los endpoints añadidos en la Beta.
 
 El cliente web puede configurar `EXPO_PUBLIC_API_URL` con el dominio del backend o con el dominio terminado en `/api/v1`; la implementación normaliza el prefijo en el repositorio hermano. Render debe expedir el origen permitido mediante `CLIENT_ORIGINS` sin barra final.
 
