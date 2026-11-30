@@ -43,7 +43,7 @@ para ajustar el timeout.
       **Hecho cuando:** health devuelve `SIMULATED` por defecto y `GEMINI` cuando la
       configuración completa lo solicita, sin exponer clave ni modelo completo.
 
-- [ ] **T5. Composición del proveedor en el arranque.**
+- [x] **T5. Composición del proveedor en el arranque.**
       Seleccionar el proveedor desde la configuración en `server.ts`; si se pide
       `GEMINI` sin implementación disponible, abortar con mensaje claro en lugar de
       degradar a simulador.
