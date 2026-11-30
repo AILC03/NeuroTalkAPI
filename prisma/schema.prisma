@@ -254,9 +254,10 @@ model Feedback {
   id            String          @id @default(uuid()) @db.Uuid
   sessionId     String          @unique @db.Uuid
   summary       String          @db.Text
-  strengths     String[]
-  practiceAreas String[]
+  strengths     Json            @default("[]")
+  practiceAreas Json            @default("[]")
   suggestion    String          @db.Text
+  fallbackUsed  Boolean         @default(false)
   model         String          @db.VarChar(120)
   promptVersion String          @db.VarChar(40)
   rubricVersion String          @db.VarChar(40)
