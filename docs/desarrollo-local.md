@@ -1,6 +1,6 @@
 # Desarrollo local — primera implementación
 
-**Estado actualizado para Avance 2:** entrega enfocada exclusivamente en web; móvil aplazado. Este repositorio verifica la API y sus pruebas backend. La conexión del recorrido desde Expo web y sus pruebas E2E pertenecen al repositorio hermano; no se usan como evidencia de este repositorio. No iniciar Android Studio/emuladores para esta etapa.
+**Estado actualizado para Avance 2:** entrega enfocada exclusivamente en web; móvil aplazado. El recorrido de biblioteca/prácticas/chat ya está conectado desde Expo web y cuenta con pruebas E2E de navegador. Las observaciones históricas sobre pantallas pendientes más abajo pertenecen a la implementación inicial; el estado vigente está en `registro-desarrollo.md` y el registro del frontend. No iniciar Android Studio/emuladores para esta etapa.
 
 ## Estado comprobado
 
@@ -10,8 +10,8 @@
 - Contraseñas bcrypt, access JWT de 15 minutos y sesiones refresh revocables, con vencimiento absoluto de siete días desde login.
 - Prisma Client generado; migraciones inicial/integridad aplicadas en desarrollo y pruebas locales.
 - 33 pruebas aprobadas, incluidas autenticación y prácticas con PostgreSQL real; ninguna omitida en la ejecución documentada.
-- El cliente Expo es un repositorio hermano y no forma parte de este árbol. Su estado debe consultarse allí.
-- Autenticación contra base real probada automáticamente. Catálogo, prácticas y chat simulado implementados en backend. La validación nativa Android sigue pendiente; las pruebas web del cliente no se ejecutan con los comandos de este repositorio.
+- Cliente Expo para registro/login, recuperar sesión, editar nombre, logout y confirmar borrado. Tipos correctos y exportación web generada.
+- Autenticación contra base real probada automáticamente. Catálogo, prácticas y chat simulado implementados en backend; faltan sus pantallas Expo. Android en dispositivo/emulador y prueba manual web siguen pendientes.
 
 ## 1. Crear bases locales de desarrollo y pruebas
 
@@ -31,7 +31,7 @@ Para no habilitar autenticación todavía, deja comentadas AMBAS variables de co
 
 ```powershell
 npm ci
-npm run db:generate
+npm run db:*generate*
 npm run db:validate
 npm run db:migrate
 npm run db:seed
@@ -67,7 +67,35 @@ npm run web
 
 Web local: API en `http://localhost:3000/api/v1`; Expo en `http://localhost:8081`. Para emulador Android, usar `http://10.0.2.2:3000/api/v1`. Para teléfono físico, IP LAN del equipo con Express, misma red y permiso de firewall restringido a la red privada; no exponer la base PostgreSQL. Usa una versión de Expo Go compatible con SDK 58 o un development build. No se ha realizado compilación nativa ni instalación en Android.
 
-No mezclar `127.0.0.1` y `localhost` en web: cookies/orígenes son distintos. Si cambias origen/puerto, actualizar CLIENT_ORIGINS. Para cookies en producción Vercel/Render revisar proxy o dominios del mismo sitio; aún no se ha desplegado ni resuelto con pruebas de navegador real.
+No mezclar `127.0.0.1` y `localhost` en web: cookies/orígenes son distintos. Si cambias origen/puerto, actualizar `CLIENT_ORIGINS`.
+
+### Despliegue web
+
+En el frontend publicado en Vercel, configurar:
+
+```text
+EXPO_PUBLIC_API_URL=https://TU-BACKEND.onrender.com/api/v1
+```
+
+Esta variable se incorpora al bundle durante `npm run build:web`, por lo que Vercel
+debe reconstruir el proyecto después de cambiarla. No apunta a `localhost`,
+`127.0.0.1` ni a PostgreSQL.
+
+En Render o el proveedor del backend, configurar el origen exacto sin ruta ni barra
+final:
+
+```text
+CLIENT_ORIGINS=https://TU-SITIO.vercel.app
+```
+
+Para previews de Vercel se pueden añadir sus dominios exactos separados por comas.
+No usar `*`. Comprobar `https://TU-BACKEND.onrender.com/api/v1/health` y, desde
+DevTools del navegador publicado, que las solicitudes tengan la URL remota.
+
+Las cookies de sesión web usan `SameSite=None` en producción. Con frontend y backend
+en dominios distintos pueden requerirse dominios propios o un proxy del mismo sitio;
+Vercel/Render no se consideran validados de extremo a extremo hasta probar cookies,
+renovación y cierre de sesión desde HTTPS real.
 
 ## Rutas implementadas
 
@@ -90,6 +118,6 @@ Logout es repetible por efecto, pero reusar un access ya revocado devuelve 401. 
 
 ## Seguridad y alcance pendiente
 
-Backend: la auditoría ejecutada el 19 de noviembre de 2026 reporta **5 vulnerabilidades transitivas (4 altas y 1 moderada)**, incluyendo `body-parser`, `effect` y `fast-uri`. `npm audit fix --force` propone degradar Prisma a 6.12.0; no se aplicó. Frontend: **22 alertas conocidas (15 altas, 7 moderadas)** en Expo/Metro y dependencias (`braces`, `node-forge`, `uuid`, entre otras), según el repositorio hermano. Revisar correcciones compatibles antes de publicar; no presentar ninguno de los dos árboles como auditado sin vulnerabilidades.
+Backend: auditoría actual sin vulnerabilidades reportadas. Frontend: **22 alertas conocidas (15 altas, 7 moderadas)** en Expo/Metro y dependencias (`braces`, `node-forge`, `uuid`, entre otras). La auditoría propone degradaciones de versión mayor incompatibles con el SDK elegido; no se aplicaron ni se ocultaron alertas. Las versiones actuales de braces y node-forge consultadas siguen en los rangos afectados. Revisar correcciones upstream/compatibilidad antes de publicar; no presentar el frontend como auditado sin vulnerabilidades.
 
 Migraciones, bloqueos/límites y cascadas de prácticas ya fueron probados con PostgreSQL real. No hay cola externa/worker periódico: recuperación de PENDING y normalización de expiraciones se realizan al acceder a los endpoints. Correo, feedback real, dashboard y pantallas del chat siguen pendientes. Las pantallas actuales no implementan aviso legal/consentimiento definitivo ni verifican documentalmente la edad. Ver `registro-desarrollo.md` y los README por carpeta de src.

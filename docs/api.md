@@ -2,6 +2,8 @@
 
 Base `/api/v1`, JSON UTF-8, fechas ISO 8601 UTC, UUID. **Contrato parcialmente implementado:** health, autenticación/perfil, escenarios, prácticas, mensajes/operaciones y resultado básico ya están implementados y probados con PostgreSQL local. Feedback real, estadísticas, correo y filtros avanzados indicados como Beta siguen pendientes. Ver `registro-desarrollo.md` para evidencias.
 
+El cliente web puede configurar `EXPO_PUBLIC_API_URL` con el dominio del backend o con el dominio terminado en `/api/v1`; la implementación normaliza el prefijo en el repositorio hermano. Render debe expedir el origen permitido mediante `CLIENT_ORIGINS` sin barra final.
+
 ## Particularidades de la implementación actual
 
 - Catálogo y prácticas requieren Bearer y sesión vigente. El catálogo devuelve sus nueve elementos con `nextCursor:null`; no expone guiones ni instrucciones internas.

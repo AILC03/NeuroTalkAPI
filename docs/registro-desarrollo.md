@@ -1,5 +1,47 @@
 # Registro de desarrollo
 
+## 2026-11-19 — Docker, Supabase y despliegues web
+
+### Base remota
+
+- Se creó la base PostgreSQL remota de NeuroTalk en Supabase.
+- Se aplicaron las migraciones existentes mediante la conexión directa de sesión y se cargaron los nueve escenarios mediante el seed idempotente.
+- La aplicación usa el pooler transaccional de Supabase y las migraciones usan el pooler de sesión.
+- La contraseña y las URLs completas no se registran en documentación, logs ni commits.
+
+### Contenedores y Render
+
+- Se añadió `Dockerfile`, `docker-compose.yml` y `.dockerignore`.
+- Docker Compose local conserva migración y seed al iniciar el servicio completo.
+- La imagen de Render ejecuta Node directamente con `node dist/server.js`; no ejecuta migraciones ni seed durante el arranque del servicio.
+- Render debe recibir `DATABASE_URL`, `JWT_ACCESS_SECRET`, `CLIENT_ORIGINS`, `CONVERSATION_PROVIDER=SIMULATED` y `NODE_ENV=production`.
+- El proceso debe escuchar en el puerto asignado por Render. El primer despliegue informó timeout de puerto y fue corregido al iniciar Node directamente; la respuesta definitiva de Render debe verificarse en su panel.
+
+### Vercel
+
+- Se añadió `vercel.json` con exportación estática Expo:
+  - comando `npm run build:web`;
+  - salida `dist`;
+  - preset `Other`.
+- El cliente normaliza `EXPO_PUBLIC_API_URL` y conserva `/api/v1` si solo se configuró el dominio del backend.
+- No existen credenciales de base de datos, JWT ni OpenAI en variables del cliente.
+- El despliegue web y el dominio final deben verificarse manualmente en Vercel; no afirmar que el recorrido o las cookies están validados hasta ejecutar un login real.
+
+### Estado comprobado y pendiente
+
+Comprobado:
+- generación Prisma, esquema válido y migraciones aplicadas a Supabase;
+- seed de nueve escenarios;
+- API local con Supabase iniciada y health `ok`;
+- exportación web Expo y typecheck del cliente.
+
+Pendiente por confirmar en cada panel:
+- servicio Render activo y health público;
+- dominio Vercel definitivo;
+- CORS con el dominio exacto;
+- registro, login, refresh/cookie y recorrido web completos;
+- despliegue móvil y pruebas nativas.
+
 ## 2026-10-18 — Prioridad web y pruebas E2E aisladas
 
 Avance 2 pasa a concentrarse en web por decisión del responsable; móvil queda pendiente y no se inician emuladores (ADR-007). Se añadió `scripts/start-e2e.ts`, invocado por la suite web: exige TEST_DATABASE_URL local separada, utiliza 3018 y un secreto JWT efímero, carga catálogo idempotente y no ejecuta migraciones/reset ni modifica `.env`. El proceso se detiene al terminar la prueba. Las cuentas ficticias se limpian por API.

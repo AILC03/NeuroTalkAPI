@@ -4,6 +4,8 @@ Backend de NeuroTalk: Node.js, Express, TypeScript, PostgreSQL y Prisma.
 
 **Estado:** backend local con autenticación/perfil, catálogo de nueve escenarios, prácticas, mensajes y respuestas simuladas persistidas. Migraciones aplicadas a desarrollo y pruebas; 33 pruebas backend aprobadas, incluidas integración/concurrencia con PostgreSQL real. Este repositorio no contiene el cliente Expo: su integración y sus pruebas deben verificarse en `neurotalk-app`. Correo, IA/feedback real y endpoint estadístico escalable siguen pendientes; Avance 2 prioriza web y no incluye validación nativa Android.
 
+Supabase contiene el esquema y el catálogo migrados. Docker Compose permite ejecutarlo localmente con PostgreSQL aislado. El despliegue web usa el Dockerfile en Render y el export estático del cliente en Vercel; URLs finales, dominio CORS y autenticación entre dominios deben verificarse después del despliegue.
+
 ## Documentación
 
 - [Índice y decisiones pendientes](docs/README.md)
