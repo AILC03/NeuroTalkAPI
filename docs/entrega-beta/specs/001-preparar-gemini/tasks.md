@@ -37,7 +37,7 @@ para ajustar el timeout.
       **Hecho cuando:** las pruebas de tabla de `parseEnv` cubren cada caso y los
       mensajes nombran la variable sin imprimir valores.
 
-- [ ] **T4. Health con proveedor activo.**
+- [x] **T4. Health con proveedor activo.**
       Sustituir el `mode: "SIMULATED"` fijo por el proveedor realmente configurado.
       (RF: RF-8)
       **Hecho cuando:** health devuelve `SIMULATED` por defecto y `GEMINI` cuando la
