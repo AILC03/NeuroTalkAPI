@@ -52,7 +52,7 @@ para ajustar el timeout.
       `GEMINI` sin implementación termina con código distinto de cero y mensaje
       explícito.
 
-- [ ] **T6. Persistencia de proveedor y modelo.**
+- [x] **T6. Persistencia de proveedor y modelo.**
       Guardar `provider` y `providerModel` al crear la práctica y devolver el proveedor
       en el detalle, sin cambiar el comportamiento de las prácticas antiguas.
       (RF: RF-6, RF-8)
