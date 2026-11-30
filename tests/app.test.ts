@@ -114,8 +114,7 @@ test("timeout del proveedor queda por debajo del arrendamiento", () => {  for (c
   assert.throws(() => assertTimeoutBelowLease(REPLY_LEASE_MS + 1, REPLY_LEASE_MS));
 });
 
-test("el correo se habilita solo con configuración completa", () => {
-  const off = parseEnv({});
+test("el correo se habilita solo con configuración completa", () => {  const off = parseEnv({});
   assert.equal(off.emailConfigured, false);
   assert.equal(off.EMAIL_FROM_NAME, "NeuroTalk");
   assert.equal(off.BREVO_API_KEY, undefined);
@@ -132,4 +131,15 @@ test("el correo se habilita solo con configuración completa", () => {
   assert.equal(on.emailConfigured, true);
   assert.equal(on.EMAIL_FROM_ADDRESS, "correo@example.test");
   assert.equal(on.EMAIL_FROM_NAME, "NeuroTalk Beta");
+});
+
+test("la confianza en el proxy está desactivada por defecto", async () => {
+  const off = parseEnv({ NODE_ENV: "test" });
+  assert.equal(off.TRUST_PROXY, false);
+  assert.equal(createApp(off).get("trust proxy"), false);
+  assert.throws(() => parseEnv({ TRUST_PROXY: "si" }));
+
+  const on = parseEnv({ NODE_ENV: "test", TRUST_PROXY: "true" });
+  assert.equal(on.TRUST_PROXY, true);
+  assert.equal(createApp(on).get("trust proxy"), true);
 });

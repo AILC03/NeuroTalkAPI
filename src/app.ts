@@ -24,6 +24,8 @@ export function createApp(config: AppConfig, auth?: AuthApi, modules?: {
 }) {
   const app = express();
   app.disable("x-powered-by");
+  // Solo se confía en el proxy cuando la configuración lo indica explícitamente.
+  app.set("trust proxy", config.TRUST_PROXY);
   app.use((_req, res, next) => {
     res.locals.requestId = randomUUID();
     res.setHeader("X-Request-Id", res.locals.requestId);

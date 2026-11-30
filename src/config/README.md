@@ -17,6 +17,7 @@
 - CONVERSATION_PROVIDER: `SIMULATED` (predeterminado) o `GEMINI`. OpenAI no se usa en la Beta y se rechaza en arranque.
 - BREVO_API_KEY, EMAIL_FROM_ADDRESS y APP_WEB_URL: se configuran juntas para habilitar correo; sin ellas los endpoints de correo responden 503 y el resto de la API funciona.
 - EMAIL_FROM_NAME: nombre visible del remitente, predeterminado "NeuroTalk".
+- TRUST_PROXY: `true` solo cuando el servicio corre detrás del proxy de Render. Desactivado por defecto; activarlo en local permitiría falsear `X-Forwarded-For` y saltarse los límites por IP.
 - GEMINI_API_KEY, GEMINI_MODEL: obligatorias juntas solo cuando `CONVERSATION_PROVIDER=GEMINI`; nunca se registran ni se devuelven.
 - GEMINI_TIMEOUT_MS: entero entre 5 000 y 120 000; predeterminado 120 000. Debe ser menor que `REPLY_LEASE_MS` (150 000) o el arranque falla.
 - DATABASE_URL y JWT_ACCESS_SECRET: configurar juntas; protocolo PostgreSQL y secreto mínimo de 32 caracteres. Producción exige ambas.

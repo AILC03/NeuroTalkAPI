@@ -30,6 +30,9 @@ const schema = z.object({
     const url = new URL(value);
     return ["http:", "https:"].includes(url.protocol) && url.origin === value;
   }, "Usa una URL HTTP(S) sin ruta ni barra final.").optional(),
+  // Confianza en el proxy de Render. Desactivada por defecto: en local permitiría
+  // falsear X-Forwarded-For y saltarse los límites por IP.
+  TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
 });
 
 /**
