@@ -11,7 +11,10 @@ El cliente web puede configurar `EXPO_PUBLIC_API_URL` con el dominio del backend
 - Lista de prácticas acepta scope=unfinished, status, difficulty, scenarioId, limit y cursor. No combinar scope y status. `from`, `to` y provider aún no están implementados y se rechazan como entrada desconocida.
 - Paginación de prácticas por startedAt/UUID descendentes con cursor opaco; mensajes por sequence ascendente con cursor numérico.
 - POST de mensaje devuelve 202 después de intentar la respuesta simulada; puede estar READY al responder. El cliente puede consultar la operación para recuperar una reserva PENDING después de reinicio.
-- La respuesta expiró si PROCESSING supera su arrendamiento de 60 segundos; pasa a FAILED. Reintento explícito solo en práctica activa/pausada y sin un turno posterior (`REPLY_SUPERSEDED` si ya continuó). READY no genera duplicados.
+- La respuesta expiró si PROCESSING supera su arrendamiento de 150 segundos; pasa a FAILED. Reintento explícito solo en práctica activa/pausada y sin un turno posterior (`REPLY_SUPERSEDED` si ya continuó). READY no genera duplicados.
+- Con proveedor `GEMINI`, un fallo técnico, cuota agotada, límite por minuto, timeout o respuesta inválida se sustituye por una respuesta del simulador: la operación queda READY con `provider:"SIMULATED"` y `fallbackReason` (`QUOTA`, `RATE_LIMIT`, `TIMEOUT`, `EMPTY`, `ERROR`). Tres respaldos consecutivos activan `fallbackMode:true` y el resto de la práctica usa el simulador con `DEGRADED`.
+- Un bloqueo por políticas del proveedor no se sustituye: la operación queda FAILED con `errorCode:"BLOCKED"` y puede reintentarse.
+- Cada respuesta indica su origen: `provider` y `fallbackReason` en la operación y en los mensajes ASSISTANT; `null` en mensajes USER.
 - Resultado básico devuelve `{practice,feedback:null,notice}` sin feedback ficticio. El modo de IA real sigue deshabilitado.
 
 Login recibe además `platform: "web" | "android"`. Refresh recibe `{platform, refreshToken?}`; web usa cookie y no acepta el token del cuerpo como credencial. Web login/refresh requieren Origin permitido y `X-CSRF-Token: 1` (marcador, no secreto). `GET /users/me` y `PATCH` devuelven el objeto usuario directamente. Logout exige Bearer vigente; repetir con uno ya revocado devuelve 401 aunque el efecto de revocar sea idempotente.
@@ -81,7 +84,9 @@ Ejemplo de representación:
   "id": "00000000-0000-4000-8000-000000000001",
   "scenarioTitle": "Entrevista de trabajo",
   "difficulty": "MEDIUM",
-  "provider": "SIMULATED",
+  "provider": "GEMINI",
+  "providerModel": "gemini-3.5-flash-lite",
+  "fallbackMode": false,
   "status": "ACTIVE",
   "userMessageCount": 25,
   "remainingUserMessages": 5,

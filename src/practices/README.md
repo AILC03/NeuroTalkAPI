@@ -3,7 +3,7 @@
 ## Archivos
 
 - `state.ts`: bloqueos de fila, pausa por inactividad, intervalos y finalización de CLOSING; constantes de 15 minutos y reexportación del arrendamiento de respuesta (150 segundos) definido en `config/limits.ts`.
-- `service.ts`: creación idempotente, lista/detalle, mensajes, ejecución/reintento de respuestas, pausa/reanudación/cierre, borrado y resultado básico.
+- `service.ts`: creación idempotente, lista/detalle, mensajes, ejecución/reintento de respuestas, pausa/reanudación/cierre, borrado, resultado básico y política de respaldo del proveedor.
 - `routes.ts`: validación, autorización, respuestas HTTP y límite técnico de 60 envíos/reintentos por minuto por IP (una instancia).
 
 ## Reglas implementadas
@@ -17,6 +17,12 @@
 - Cierre manual o al llegar a 30; CLOSING impide mensajes y termina tras respuesta/fallo.
 - Errores y vencimiento de operación recuperables, con identificador de intento para descartar respuestas tardías.
 - Borrado transaccional y cascadas; una respuesta tardía no reconstruye datos eliminados.
+
+## Respuesta real y respaldo
+
+Con proveedor `GEMINI` se envían los últimos 20 turnos (`PROMPT_HISTORY_LIMIT`). Ante fallo técnico, cuota agotada, límite por minuto, timeout o respuesta inválida, la respuesta se genera con el simulador y la operación queda READY con `provider:"SIMULATED"` y `fallbackReason`. Tres respaldos consecutivos (`CONSECUTIVE_FALLBACK_LIMIT`) activan `fallbackMode`, y la práctica continúa con el simulador sin volver a gastar cuota (`DEGRADED`).
+
+Un bloqueo por políticas del proveedor no se sustituye: la operación queda FAILED con `BLOCKED` y el usuario decide reintentar. El proveedor real nunca debe responder por una práctica ya iniciada en `SIMULATED`.
 
 ## Contrato y recuperación
 

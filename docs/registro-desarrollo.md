@@ -1,5 +1,32 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 2: conversación real con Gemini
+
+### Proveedor
+
+- Se fijó `gemini-3.5-flash-lite` (15 RPM, 250 000 TPM, 500 RPD). `gemini-3.8-flash` se descartó para el nivel gratuito por su límite de 20 solicitudes diarias.
+- `ConversationProvider` incorpora nombre y modelo; `ReplyOperation` guarda `provider`, `model` y `fallbackReason`, y `PracticeSession` guarda `fallbackMode`/`fallbackAt`.
+- El arranque en modo real construye el adaptador con clave, modelo y timeout; el cliente no elige proveedor.
+
+### Comportamiento
+
+- Se envían los últimos 20 turnos; la respuesta se sanea y se limita a 2 000 puntos Unicode.
+- Fallo técnico, cuota agotada, límite por minuto, timeout o respuesta inválida producen respuesta del simulador con `fallbackReason`.
+- Tres respaldos consecutivos degradan la práctica (`fallbackMode`) sin volver a llamar al proveedor.
+- Un bloqueo por políticas del proveedor deja la operación FAILED con `BLOCKED`; no se sustituye.
+- La pausa conserva una respuesta válida en curso y no reactiva el tiempo.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 58 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales a Gemini.
+- Pruebas nuevas: prompt y ventana, adaptador con transporte falso, saneado, respaldo por cuota, bloqueo sin respaldo, degradación y reintento tras fallo aislado.
+
+### Pendiente
+
+- Prueba manual contra Gemini real y registro de consumo.
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
 ## 2026-11-19 — Docker, Supabase y despliegues web
 
 ### Base remota
