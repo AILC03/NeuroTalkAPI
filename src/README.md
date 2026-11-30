@@ -18,8 +18,10 @@ Aplicación REST de NeuroTalk. Express recibe y valida solicitudes; los servicio
 | [db](db/README.md) | Prisma Client y adaptador PostgreSQL |
 | [auth](auth/README.md) | Autenticación, sesiones revocables y perfil |
 | [scenarios](scenarios/README.md) | Catálogo versionado, consultas y seed |
-| [conversation](conversation/README.md) | Contrato de proveedor y simulador gratuito |
+| [conversation](conversation/README.md) | Contrato de proveedor, adaptador de Gemini y simulador gratuito |
 | [practices](practices/README.md) | Sesiones, mensajes, operaciones, tiempos y resultados |
+| [feedback](feedback/README.md) | Retroalimentación estructurada con evidencia verificada |
+| [statistics](statistics/README.md) | Historial avanzado y métricas descriptivas |
 | [generated](generated/README.md) | Explicación del código administrado por Prisma |
 
 ## Convenciones

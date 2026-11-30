@@ -1,5 +1,25 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 4: historial avanzado y estadísticas
+
+### Implementación
+
+- `GET /practices` acepta `provider`, `from` y `to` con intervalo `[from,to)` en la zona horaria del perfil y devuelve `hasFeedback` por elemento.
+- `GET /api/v1/statistics` exige `provider` (`SIMULATED` o `GEMINI`) y devuelve período, zona horaria, definición de elegibilidad, totales, actividad diaria, distribución por categoría y dificultad, escenario frecuente y marca de empate.
+- La duración se calcula con los intervalos de `PracticeActivity`, excluyendo pausas; la agregación se resuelve en SQL parametrizado, sin cargar prácticas en memoria.
+- `src/statistics/time.ts` convierte fechas locales a instantes UTC con dos pasadas para tolerar cambios de horario y valida fechas inexistentes.
+- Período predeterminado de 30 días, máximo de 366; sin datos se devuelven ceros y listas vacías.
+
+### Verificación ejecutada
+
+- `npm run typecheck` y `npm test`: 96 pruebas aprobadas con PostgreSQL de pruebas en contenedor local.
+- Cobertura nueva: zona horaria y DST, validación de rangos, filtros combinados de historial, totales sin pausas, exclusión de prácticas sin participación o eliminadas, separación por proveedor, actividad por día local, distribuciones, empate de escenario y ruta REST con autorización.
+
+### Pendiente
+
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+- Integración del dashboard en el cliente (etapa posterior, fuera de este repositorio).
+
 ## 2026-11-29 — Etapa 3: retroalimentación estructurada
 
 ### Implementación

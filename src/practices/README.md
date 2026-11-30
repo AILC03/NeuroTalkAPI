@@ -34,7 +34,7 @@ Una FAILED puede reintentarse mientras la práctica siga activa/pausada y no se 
 
 ## Listas y resultados
 
-Prácticas: cursor opaco con startedAt/UUID; filtros scope=unfinished, status, difficulty y scenarioId; límite 1–50. Mensajes: secuencia ascendente, cursor numérico y límite 1–50. Rangos temporales, filtro de proveedor y dashboard aún no están implementados.
+Prácticas: cursor opaco con startedAt/UUID; filtros scope=unfinished, status, difficulty, scenarioId, provider, from y to; límite 1–50. El rango se interpreta en la zona del perfil y se rechaza si es invertido o mayor a 366 días. Mensajes: secuencia ascendente, cursor numérico y límite 1–50. Cada elemento de la lista incluye `hasFeedback` sin el texto del feedback.
 
 Resultado: métricas reales y feedback cuando existe; si no, un aviso según el estado (`INSUFFICIENT`, `NOT_AVAILABLE`, `FAILED`, `PROCESSING` o aún no solicitado). `feedbackStatus=NOT_AVAILABLE` para prácticas simuladas, incluso cerradas sin mensajes. El detalle devuelve `provider` y `providerModel` (nulo en simulado) para identificar el modo real de la práctica.
 

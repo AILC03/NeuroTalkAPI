@@ -107,12 +107,14 @@ Conflictos específicos: `PRACTICE_LIMIT_REACHED`, `PRACTICE_PAUSED`, `PRACTICE_
 | GET `/practices/:id/result` | Métricas reales y `feedback` cuando existe; si no, `notice` con el estado |
 | POST `/practices/:id/feedback` | Solo COMPLETED/GEMINI; reserva → 202; `READY` existente → 200; `INSUFFICIENT` → 200; no finalizada o simulada → 409 |
 | POST `/practices/:id/feedback/retry` | Solo desde `FAILED` → 202; sin fallo previo → 409 `FEEDBACK_NOT_RETRYABLE` |
-| GET `/practices?status=COMPLETED&difficulty=MEDIUM&scenarioId=...&from=...&to=...` | Historial paginado; filtros implementados en Beta |
-| GET `/statistics?provider=SIMULATED&from=...&to=...` | Métricas propias, zona horaria y definición del período; modo explícito para no mezclar |
+| GET `/practices?status=COMPLETED&difficulty=MEDIUM&scenarioId=...&provider=GEMINI&from=...&to=...` | Historial paginado con filtros y `hasFeedback` por elemento |
+| GET `/statistics?provider=SIMULATED&from=...&to=...` | Métricas propias por proveedor, con período, zona horaria y definición de elegibilidad |
 
 Feedback: `{summary, strengths:[{text,evidence}], practiceAreas:[{text,evidence}], suggestion, fallbackUsed, model, rubricVersion}`. Cada `evidence` es una cita literal de un mensaje del usuario; si no se verifica, la generación falla con `INVALID_OUTPUT`. Motivos de fallo: `QUOTA`, `RATE_LIMIT`, `TIMEOUT`, `INVALID_OUTPUT`, `BLOCKED`, `ERROR`.
 
-Intervalo temporal propuesto `[from,to)`. Respuesta de estadísticas con conteo finalizado elegible, segundos de práctica, actividad por día, distribución por categoría/dificultad y escenario frecuente. Sin datos → ceros, listas vacías y escenario frecuente `null`, no porcentajes inventados. Empates se presentan como tales o con orden estable documentado.
+Historial: `from` y `to` aceptan `YYYY-MM-DD` o fecha-hora ISO con desplazamiento; el intervalo es `[from,to)` y se interpreta en la zona horaria del perfil. Rango invertido o mayor a 366 días → 400.
+
+Estadísticas: `provider` es obligatorio para no mezclar simuladas y reales; sin período se usan los últimos 30 días, con máximo de 366. Respuesta: `period`, `provider`, `eligibleDefinition`, `totals{practices,seconds}`, `activity[{date,practices,seconds}]`, `byCategory`, `byDifficulty`, `frequentScenario`, `frequentScenarioTie`. La duración excluye pausas y solo cuentan prácticas finalizadas con al menos un mensaje del usuario. Sin datos → ceros, listas vacías y `frequentScenario:null`; el empate se marca, no se oculta.
 
 ## Límites y operación
 
