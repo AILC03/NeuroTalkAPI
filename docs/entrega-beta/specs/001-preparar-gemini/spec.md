@@ -120,7 +120,7 @@ conversación real** con usuarios; eso corresponde a la etapa 2.
 | Tema | Decisión |
 | --- | --- |
 | Proveedor | Google Gemini, nivel gratuito, sin facturación habilitada |
-| Modelo | `gemini-3.8-flash` |
+| Modelo | `gemini-3.5-flash-lite` (15 RPM, 250 000 TPM, 500 RPD) |
 | Timeout del proveedor | 120 000 ms (2 minutos) |
 | Arrendamiento de la operación | 150 000 ms, superior al timeout para no descartar respuestas válidas |
 | Cambio de modelo | Actualizar la variable de entorno y registrar el cambio; no exige spec nueva |

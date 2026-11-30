@@ -39,7 +39,7 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 | Selección de modo | Solo por configuración del servidor; el cliente no elige proveedor |
 | Fallo o cuota agotada | Respaldo automático al simulador, siempre identificado y avisado |
 | Contexto enviado | Ventana de turnos recientes, no la conversación completa |
-| Modelo | `gemini-3.5-flash-lite` propuesto: `gemini-3.8-flash` limita a 20 solicitudes diarias y no permite una práctica completa |
+| Modelo | `gemini-3.5-flash-lite` (15 RPM, 250 000 TPM, 500 RPD) |
 | Timeout | 120 s, menor que el arrendamiento de 150 s |
 
 ## Requisitos funcionales (criterios de aceptación en EARS)
@@ -143,10 +143,11 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN] Confirmar `gemini-3.5-flash-lite` como modelo de la Beta
-  (15 RPM, 250 000 TPM, 500 RPD). `gemini-3.8-flash` queda descartado para el nivel
-  gratuito: 20 solicitudes diarias no cubren una práctica de 30 turnos.
-- [NECESITA ACLARACIÓN] Ventana exacta de contexto: se propone 20 mensajes recientes;
-  se fija en el plan según el consumo medido.
-- [NECESITA ACLARACIÓN] Máximo de caracteres por respuesta del modelo antes de
-  rechazarla; se propone 2 000 puntos Unicode, equivalente a un mensaje USER.
+- Ninguna pendiente de decisión del responsable.
+
+**Resuelto el 29 de noviembre de 2026:**
+
+- Modelo fijado en `gemini-3.5-flash-lite`. `gemini-3.8-flash` queda descartado para
+  el nivel gratuito: 20 solicitudes diarias no cubren una práctica de 30 turnos.
+- La ventana de contexto y el máximo de caracteres por respuesta se fijan en el plan
+  como decisiones técnicas, no de producto.
