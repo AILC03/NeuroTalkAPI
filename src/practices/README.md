@@ -30,6 +30,6 @@ Una FAILED puede reintentarse mientras la práctica siga activa/pausada y no se 
 
 Prácticas: cursor opaco con startedAt/UUID; filtros scope=unfinished, status, difficulty y scenarioId; límite 1–50. Mensajes: secuencia ascendente, cursor numérico y límite 1–50. Rangos temporales, filtro de proveedor y dashboard aún no están implementados.
 
-Resultado: métricas reales y aviso de feedback futuro; no inventa fortalezas. `feedbackStatus=NOT_AVAILABLE` para prácticas simuladas, incluso cerradas sin mensajes.
+Resultado: métricas reales y aviso de feedback futuro; no inventa fortalezas. `feedbackStatus=NOT_AVAILABLE` para prácticas simuladas, incluso cerradas sin mensajes. El detalle devuelve `provider` y `providerModel` (nulo en simulado) para identificar el modo real de la práctica.
 
 Pruebas reales: `tests/practices.test.ts` cubre concurrencia de cupos/envíos, aviso/cierre, idempotencia, autorización, pausa/tiempo, fallos/reintentos, arrendamientos, borrado durante generación, snapshots y REST. No autorizar mediante UUID solamente: cada servicio verifica userId.
