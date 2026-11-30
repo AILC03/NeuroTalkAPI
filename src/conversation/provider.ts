@@ -9,10 +9,15 @@ export interface ConversationInput {
 }
 
 export interface ConversationProvider {
+  /** Identificador persistido en la práctica; el simulador es el valor seguro. */
+  readonly name?: "SIMULATED" | "GEMINI";
+  /** Modelo real usado por el proveedor; nulo en modo simulado. */
+  readonly model?: string;
   generate(input: ConversationInput): Promise<string>;
 }
 
 export class SimulatedProvider implements ConversationProvider {
+  readonly name = "SIMULATED" as const;
   async generate(input: ConversationInput) {
     const context = input.snapshot.configuration.fields.map((field) => `${field.label}: ${input.customContext[field.key] ?? field.defaultValue}`).join("; ");
     if (input.userTurn === 0) return `Contexto de la práctica: ${context}. ${input.snapshot.configuration.initialMessage}`;

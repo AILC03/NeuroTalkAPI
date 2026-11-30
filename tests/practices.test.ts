@@ -73,10 +73,24 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       assert.equal(first.practice.id, second.practice.id);
       assert.equal(first.practice.messageCount, 1);
       assert.equal(first.practice.latestReply?.status, "READY");
+      assert.equal(first.practice.provider, "SIMULATED");
+      assert.equal(first.practice.providerModel, null);
       await assert.rejects(service.create(user.id, { ...body, difficulty: "HARD" }), { code: "IDEMPOTENCY_CONFLICT" });
       await assert.rejects(service.create(user.id, { ...input(), customContext: { unknown: "dato" } }), { status: 400 });
       const ownStart = await service.create(user.id, input(teacher.id));
       assert.equal(ownStart.practice.messageCount, 0);
+      await clear();
+    });
+
+    await suite.test("persiste proveedor y modelo del adaptador que generó la práctica", async () => {
+      const real = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.8-flash",
+        async generate() { return "Respuesta de prueba"; } });
+      const created = await real.create(user.id, input());
+      assert.equal(created.practice.provider, "GEMINI");
+      assert.equal(created.practice.providerModel, "gemini-3.8-flash");
+      const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } });
+      assert.equal(stored.provider, "GEMINI");
+      assert.equal(stored.providerModel, "gemini-3.8-flash");
       await clear();
     });
 

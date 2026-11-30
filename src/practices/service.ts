@@ -18,12 +18,15 @@ function conflict(code: string, message: string): never { throw new AppError(409
 export class PracticeService {
   constructor(private readonly db: PrismaClient, private readonly provider: ConversationProvider = new SimulatedProvider(), private readonly clock: () => Date = () => new Date()) {}
 
+  /** Proveedor efectivo: un proveedor sin nombre declarado se considera simulado. */
+  private get providerName() { return this.provider.name ?? "SIMULATED"; }
+
   private dto(row: PracticeView) {
     const snapshot = snapshotSchema.parse(row.scenarioSnapshot);
     const now = this.clock().getTime();
     const seconds = Math.floor(row.activities.reduce((sum, interval) => sum + Math.max(0, (interval.endedAt?.getTime() ?? Math.min(now, row.lastInteractionAt.getTime() + 15 * 60_000)) - interval.startedAt.getTime()), 0) / 1000);
     return { id: row.id, scenarioId: snapshot.scenarioId, scenarioTitle: snapshot.title, category: snapshot.category, aiRole: snapshot.aiRole,
-      difficulty: row.difficulty, provider: row.provider, status: row.status, customContext: row.customContext,
+      difficulty: row.difficulty, provider: row.provider, providerModel: row.providerModel, status: row.status, customContext: row.customContext,
       userMessageCount: row.userMessageCount, messageCount: row._count.messages, remainingUserMessages: 30 - row.userMessageCount,
       limitWarning: row.userMessageCount >= 25, practiceDurationSeconds: seconds, feedbackStatus: row.feedbackStatus,
       latestReply: row.replyOperations[0] ?? null,
@@ -64,7 +67,9 @@ export class PracticeService {
         initiator: version.initiator, context: version.context, configuration });
       const now = this.clock();
       const practice = await tx.practiceSession.create({ data: { userId, scenarioVersionId: version.id, clientRequestId: input.clientRequestId,
-        scenarioSnapshot: snapshot, customContext, difficulty: input.difficulty, provider: "SIMULATED", feedbackStatus: "NOT_AVAILABLE",
+        scenarioSnapshot: snapshot, customContext, difficulty: input.difficulty, provider: this.providerName,
+        providerModel: this.providerName === "SIMULATED" ? null : this.provider.model ?? null,
+        feedbackStatus: "NOT_AVAILABLE",
         startedAt: now, lastInteractionAt: now, activities: { create: { startedAt: now } } } });
       const initial = snapshot.initiator === "ASSISTANT" ? await tx.replyOperation.create({ data: { sessionId: practice.id } }) : null;
       return { id: practice.id, created: true, initialId: initial?.id };
