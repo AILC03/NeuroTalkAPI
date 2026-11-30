@@ -147,6 +147,20 @@ test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
         .set("Authorization", `Bearer ${token}`).expect(400);
     });
 
+    await suite.test("historial y estadísticas coinciden para el mismo filtro", async () => {
+      await clear();
+      now = new Date("2026-11-29T18:00:00.000Z");
+      await create(simulated, 1, 60);
+      await create(simulated, 2, 30);
+      await create(real, 1, 20);
+      const history = await simulated.list(user.id, { provider: "SIMULATED", status: "COMPLETED", limit: 50 });
+      const stats = await statistics.get(user.id, { provider: "SIMULATED" });
+      assert.equal(history.items.length, stats.totals.practices);
+      assert.equal(history.items.every((item) => item.provider === "SIMULATED"), true);
+      assert.equal(history.items.every((item) => item.hasFeedback === false), true);
+      assert.equal(stats.totals.seconds, 90);
+    });
+
     await suite.test("sin datos devuelve ceros y no inventa métricas", async () => {
       const result = await statistics.get(user.id, { provider: "GEMINI", from: "2020-01-01", to: "2020-02-01" });
       assert.deepEqual(result.totals, { practices: 0, seconds: 0 });

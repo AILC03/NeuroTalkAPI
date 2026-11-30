@@ -85,13 +85,17 @@ integrar en `main`.
 
 ## Etapa 4 — Historial y estadísticas
 
-- [ ] Añadir al listado de prácticas los filtros `from`, `to` y `provider` con validación de intervalo `[from, to)`.
-- [ ] Documentar el comportamiento de paginación y orden con los nuevos filtros.
-- [ ] Implementar `GET /statistics` con período explícito y zona horaria del perfil.
-- [ ] Calcular sesiones finalizadas elegibles, segundos de práctica, actividad por día y distribución por categoría, dificultad y escenario frecuente.
-- [ ] Separar datos por proveedor y excluir prácticas eliminadas o sin participación.
-- [ ] Devolver ceros y listas vacías cuando no haya datos, con `frequentScenario: null`.
-- [ ] Verificar consultas con historiales grandes sin cargar todo en memoria.
+- [x] Añadir al listado de prácticas los filtros `from`, `to` y `provider` con validación de intervalo `[from, to)`.
+- [x] Documentar el comportamiento de paginación y orden con los nuevos filtros.
+- [x] Implementar `GET /statistics` con período explícito y zona horaria del perfil.
+- [x] Calcular sesiones finalizadas elegibles, segundos de práctica, actividad por día y distribución por categoría, dificultad y escenario frecuente.
+- [x] Separar datos por proveedor y excluir prácticas eliminadas o sin participación.
+- [x] Devolver ceros y listas vacías cuando no haya datos, con `frequentScenario: null`.
+- [x] Verificar consultas con historiales grandes sin cargar todo en memoria.
+
+Detalle y evidencia: `specs/004-historial-estadisticas/tasks.md`. La agregación se
+resuelve en SQL y la verificación cruzada confirma que historial y estadísticas
+coinciden.
 
 **Hecho cuando:** historial y estadísticas coinciden con datos de prueba, respetan zona horaria, filtros y modos, y las pruebas cubren los casos vacíos y de empate.
 
