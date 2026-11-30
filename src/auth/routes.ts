@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { AppConfig } from "../config/env.js";
 import { AppError } from "../http/errors.js";
@@ -7,6 +7,7 @@ import type { AuthApi } from "./service.js";
 import { emailSchema, passwordSchema, REFRESH_MS } from "./security.js";
 import { requireIdentity as identityMiddleware } from "./middleware.js";
 import { parseInput } from "../http/validation.js";
+import { EMAIL_RATE_LIMIT, EMAIL_RATE_WINDOW_MS } from "../config/limits.js";
 
 const name = z.string().trim().min(1).max(80);
 const platform = z.enum(["web", "android"]);
@@ -24,6 +25,15 @@ export function createAuthRoutes(auth: AuthApi, config: AppConfig) {
     handler: (_req, _res, next) => next(new AppError(429, "RATE_LIMITED", "Demasiados intentos. Intenta más tarde.")),
   });
   const requireIdentity = identityMiddleware(auth);
+  // Límite propio del correo: por usuario autenticado o por IP con el correo pedido.
+  const emailLimit = (key: (req: Request, res: Response) => string) => rateLimit({
+    windowMs: EMAIL_RATE_WINDOW_MS, limit: EMAIL_RATE_LIMIT, standardHeaders: "draft-8", legacyHeaders: false,
+    keyGenerator: (req, res) => key(req, res),
+    handler: (_req, _res, next) => next(new AppError(429, "RATE_LIMITED", "Demasiadas solicitudes de correo. Intenta más tarde.")),
+  });
+  const byUser = emailLimit((_req, res) => String(res.locals.identity?.userId ?? "anonimo"));
+  const byIp = emailLimit((req) => ipKeyGenerator(req.ip ?? ""));
+  const byIpAndEmail = emailLimit((req) => `${ipKeyGenerator(req.ip ?? "")}:${String((req.body as { email?: unknown })?.email ?? "").toLowerCase()}`);
   function requireWebOrigin(req: Request) {
     if (!req.headers.origin || !config.clientOrigins.includes(req.headers.origin) || req.headers["x-csrf-token"] !== "1") {
       throw new AppError(403, "CSRF_REJECTED", "Origen o encabezado de seguridad inválido.");
@@ -58,8 +68,28 @@ export function createAuthRoutes(auth: AuthApi, config: AppConfig) {
     }
     sendTokens(res, await auth.refresh(token), web);
   });
-  router.post("/auth/logout", requireIdentity, async (_req, res) => {
-    const { userId, sessionId } = res.locals.identity;
+  router.post("/auth/verification/request", requireIdentity, byUser, async (_req, res) => {
+    const result = await auth.requestVerification(res.locals.identity.userId);
+    // 204 cuando ya estaba verificado: no se envió ningún correo.
+    res.status(result.alreadyVerified ? 204 : 202).end();
+  });
+  router.post("/auth/verification/confirm", byIp, async (req, res) => {
+    const input = parseBody(z.object({ token: z.string().min(16).max(256) }).strict(), req.body);
+    await auth.confirmVerification(input.token);
+    res.status(204).end();
+  });
+  router.post("/auth/password-reset/request", byIpAndEmail, async (req, res) => {
+    const input = parseBody(z.object({ email: emailSchema }).strict(), req.body);
+    await auth.requestPasswordReset(input.email);
+    // Misma respuesta exista o no la cuenta.
+    res.status(202).json({ message: "Si el correo está registrado, recibirás un enlace de recuperación." });
+  });
+  router.post("/auth/password-reset/confirm", byIp, async (req, res) => {
+    const input = parseBody(z.object({ token: z.string().min(16).max(256), newPassword: passwordSchema }).strict(), req.body);
+    await auth.confirmPasswordReset(input.token, input.newPassword);
+    res.status(204).end();
+  });
+  router.post("/auth/logout", requireIdentity, async (_req, res) => {    const { userId, sessionId } = res.locals.identity;
     await auth.logout(sessionId, userId);
     res.clearCookie(cookieName, cookieOptions).status(204).end();
   });
