@@ -27,7 +27,6 @@ enum MessageRole {
 enum ConversationProvider {
   SIMULATED
   GEMINI
-  OPENAI
 }
 
 enum PracticeStatus {

@@ -3,7 +3,8 @@ import { test } from "node:test";
 import express from "express";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { parseEnv } from "../src/config/env.js";
+import { assertTimeoutBelowLease, parseEnv, PROVIDER_TIMEOUT_DEFAULT_MS } from "../src/config/env.js";
+import { REPLY_LEASE_MS } from "../src/config/limits.js";
 import { errorHandler } from "../src/http/errors.js";
 
 const app = createApp(parseEnv({ NODE_ENV: "test" }));
@@ -75,4 +76,31 @@ test("configuración rechaza puertos, orígenes y proveedor real no habilitado",
   assert.throws(() => parseEnv({ DATABASE_URL: "postgresql://user:secret@localhost/db" }));
   assert.throws(() => parseEnv({ DATABASE_URL: "https://example.test", JWT_ACCESS_SECRET: "x".repeat(32) }));
   assert.throws(() => parseEnv({ DATABASE_URL: "postgresql://user:secret@localhost/db", JWT_ACCESS_SECRET: "short" }));
+});
+
+test("configuración de Gemini exige clave y modelo solo en modo real", () => {
+  const simulated = parseEnv({});
+  assert.equal(simulated.GEMINI_TIMEOUT_MS, PROVIDER_TIMEOUT_DEFAULT_MS);
+  assert.equal(simulated.GEMINI_API_KEY, undefined);
+
+  assert.throws(() => parseEnv({ CONVERSATION_PROVIDER: "GEMINI" }));
+  assert.throws(() => parseEnv({ CONVERSATION_PROVIDER: "GEMINI", GEMINI_API_KEY: "k" }));
+  assert.throws(() => parseEnv({ CONVERSATION_PROVIDER: "GEMINI", GEMINI_API_KEY: "k", GEMINI_MODEL: "   " }));
+  assert.throws(() => parseEnv({ CONVERSATION_PROVIDER: "gemini", GEMINI_API_KEY: "k", GEMINI_MODEL: "gemini-3.8-flash" }));
+
+  const real = parseEnv({ CONVERSATION_PROVIDER: "GEMINI", GEMINI_API_KEY: "clave-ficticia", GEMINI_MODEL: "gemini-3.8-flash" });
+  assert.equal(real.CONVERSATION_PROVIDER, "GEMINI");
+  assert.equal(real.GEMINI_MODEL, "gemini-3.8-flash");
+  assert.equal(real.GEMINI_TIMEOUT_MS, PROVIDER_TIMEOUT_DEFAULT_MS);
+});
+
+test("timeout del proveedor queda por debajo del arrendamiento", () => {
+  for (const GEMINI_TIMEOUT_MS of ["0", "4999", "120001", "abc", "3.5"]) {
+    assert.throws(() => parseEnv({ GEMINI_TIMEOUT_MS }));
+  }
+  assert.equal(parseEnv({ GEMINI_TIMEOUT_MS: "45000" }).GEMINI_TIMEOUT_MS, 45_000);
+  // El valor predeterminado debe ser válido frente al arrendamiento vigente.
+  assert.doesNotThrow(() => assertTimeoutBelowLease(PROVIDER_TIMEOUT_DEFAULT_MS, REPLY_LEASE_MS));
+  assert.throws(() => assertTimeoutBelowLease(REPLY_LEASE_MS, REPLY_LEASE_MS));
+  assert.throws(() => assertTimeoutBelowLease(REPLY_LEASE_MS + 1, REPLY_LEASE_MS));
 });

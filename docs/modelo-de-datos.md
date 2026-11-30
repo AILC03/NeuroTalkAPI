@@ -35,7 +35,7 @@ erDiagram
 
 `scenarioSnapshot` contiene la configuración efectiva completa al iniciar (incluye versión, comportamiento por dificultad y versión de guion/prompt). `customContext` solo campos permitidos por escenario; validar con esquema de entrada. JSON no significa entrada arbitraria confiable. Las instantáneas no se devuelven completas al cliente si contienen instrucciones internas.
 
-`provider` admite `SIMULATED`, `GEMINI` y `OPENAI`; este último se conserva para no romper datos históricos. `providerModel` registra el identificador de modelo usado en una práctica real y debe quedar nulo cuando el proveedor es `SIMULATED` (restricción `PracticeSession_model_matches_provider`).
+`provider` admite `SIMULATED` y `GEMINI`. `providerModel` registra el identificador de modelo usado en una práctica real y debe quedar nulo cuando el proveedor es `SIMULATED` (restricción `PracticeSession_model_matches_provider`).
 
 Para el Avance 2 se implementan User, Scenario, ScenarioVersion, PracticeSession, Message, PracticeActivity, ReplyOperation y AuthSession. Feedback, tokens de correo y consentimientos se dejan diseñados para la Beta; no se afirma que sus flujos estén implementados.
 

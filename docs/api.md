@@ -100,7 +100,7 @@ Conflictos específicos: `PRACTICE_LIMIT_REACHED`, `PRACTICE_PAUSED`, `PRACTICE_
 | Método y ruta | Resultado |
 | --- | --- |
 | GET `/practices/:id/result` | Métricas reales y feedback con estado; en Avance 2 devuelve aviso de no disponibilidad |
-| POST `/practices/:id/feedback` | Solo COMPLETED/OPENAI; reservar si aún no solicitado → 202; insuficiente → estado INSUFFICIENT; listo → resultado existente |
+| POST `/practices/:id/feedback` | Solo COMPLETED/GEMINI; reservar si aún no solicitado → 202; insuficiente → estado INSUFFICIENT; listo → resultado existente |
 | POST `/practices/:id/feedback/retry` | Solo FAILED y práctica elegible → 202; no crea segundo feedback visible |
 | GET `/practices?status=COMPLETED&difficulty=MEDIUM&scenarioId=...&from=...&to=...` | Historial paginado; filtros implementados en Beta |
 | GET `/statistics?provider=SIMULATED&from=...&to=...` | Métricas propias, zona horaria y definición del período; modo explícito para no mezclar |

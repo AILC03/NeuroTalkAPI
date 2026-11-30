@@ -43,7 +43,6 @@ degradar en silencio.
 enum ConversationProvider {
   SIMULATED
   GEMINI
-  OPENAI   // conservado para no romper datos históricos
 }
 
 model PracticeSession {
