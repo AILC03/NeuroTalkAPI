@@ -97,3 +97,7 @@ se aplican a Supabase al integrar en `main`.
       (RF: RF-1, RF-16)
       **Hecho cuando:** existe evidencia de una respuesta real y del consumo observado
       en AI Studio.
+      *Bloqueada el 29 de noviembre de 2026:* el proyecto de la clave respondió
+      `403 PERMISSION_DENIED` — «The Gemini API free tier is not available for this
+      project». No se obtuvo respuesta del modelo. Requiere un proyecto con nivel
+      gratuito habilitado.

@@ -24,7 +24,7 @@
 
 ### Pendiente
 
-- Prueba manual contra Gemini real y registro de consumo.
+- Prueba manual contra Gemini real y registro de consumo. El 29 de noviembre de 2026 el proyecto devolvió `403 PERMISSION_DENIED` («The Gemini API free tier is not available for this project»): falta un proyecto con nivel gratuito habilitado, no se obtuvo respuesta del modelo ni consumo.
 - Aplicación de las migraciones a Supabase al integrar en `main`.
 
 ## 2026-11-19 — Docker, Supabase y despliegues web
