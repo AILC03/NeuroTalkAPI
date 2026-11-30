@@ -73,9 +73,33 @@ test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
       assert.equal(realTotals.totals.seconds, 45);
     });
 
+    await suite.test("agrupa actividad por día local y distribuye por categoría y dificultad", async () => {
+      await clear();
+      now = new Date("2026-11-29T18:00:00.000Z");
+      await create(simulated, 1, 60);
+      const teacher = (await scenarios.list({ category: "ACADEMIC" })).items[0]!;
+      now = new Date("2026-11-30T18:00:00.000Z");
+      const created = await simulated.create(user.id, { clientRequestId: randomUUID(), scenarioId: teacher.id, difficulty: "EASY", customContext: {} });
+      await simulated.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      now = new Date(now.getTime() + 90_000);
+      await simulated.finish(user.id, created.practice.id);
+      now = new Date(now.getTime() + 1_000);
+
+      const result = await statistics.get(user.id, { provider: "SIMULATED" });
+      assert.deepEqual(result.activity.map((day) => [day.date, day.practices, day.seconds]), [
+        ["2026-11-29", 1, 60],
+        ["2026-11-30", 1, 90],
+      ]);
+      assert.deepEqual(result.byCategory.map((item) => [item.category, item.practices]), [["ACADEMIC", 1], ["WORK", 1]]);
+      assert.deepEqual(result.byDifficulty.map((item) => [item.difficulty, item.practices]), [["EASY", 1], ["MEDIUM", 1]]);
+    });
+
     await suite.test("sin datos devuelve ceros y no inventa métricas", async () => {
       const result = await statistics.get(user.id, { provider: "GEMINI", from: "2020-01-01", to: "2020-02-01" });
       assert.deepEqual(result.totals, { practices: 0, seconds: 0 });
+      assert.deepEqual(result.activity, []);
+      assert.deepEqual(result.byCategory, []);
+      assert.deepEqual(result.byDifficulty, []);
     });
   } finally {
     await db.user.deleteMany({ where: { id: { in: ids } } });

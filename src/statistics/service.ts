@@ -16,6 +16,9 @@ export interface StatisticsResponse {
   provider: ProviderName;
   eligibleDefinition: string;
   totals: { practices: number; seconds: number };
+  activity: Array<{ date: string; practices: number; seconds: number }>;
+  byCategory: Array<{ category: string; practices: number; seconds: number }>;
+  byDifficulty: Array<{ difficulty: string; practices: number; seconds: number }>;
 }
 
 /**
@@ -60,11 +63,40 @@ export class StatisticsService {
     `);
     const row = totals[0] ?? { practices: 0n, seconds: 0 };
 
+    // Actividad por día local del perfil; solo días con práctica.
+    const activity = await this.db.$queryRaw<Array<{ date: string; practices: number; seconds: number }>>(Prisma.sql`
+      ${cte}
+      SELECT to_char((s."startedAt" AT TIME ZONE ${profile.timeZone})::date, 'YYYY-MM-DD') AS date,
+             COUNT(*)::int AS practices, COALESCE(SUM(s.seconds), 0)::int AS seconds
+      FROM sessions s
+      GROUP BY 1
+      ORDER BY 1
+    `);
+
+    const byCategory = await this.db.$queryRaw<Array<{ category: string; practices: number; seconds: number }>>(Prisma.sql`
+      ${cte}
+      SELECT s.category::text AS category, COUNT(*)::int AS practices, COALESCE(SUM(s.seconds), 0)::int AS seconds
+      FROM sessions s
+      GROUP BY 1
+      ORDER BY 1
+    `);
+
+    const byDifficulty = await this.db.$queryRaw<Array<{ difficulty: string; practices: number; seconds: number }>>(Prisma.sql`
+      ${cte}
+      SELECT s.difficulty::text AS difficulty, COUNT(*)::int AS practices, COALESCE(SUM(s.seconds), 0)::int AS seconds
+      FROM sessions s
+      GROUP BY 1
+      ORDER BY 1
+    `);
+
     return {
       period: { from: range.from.toISOString(), to: range.to.toISOString(), timeZone: profile.timeZone },
       provider: input.provider,
       eligibleDefinition: ELIGIBLE_DEFINITION,
       totals: { practices: Number(row.practices), seconds: Number(row.seconds) },
+      activity,
+      byCategory,
+      byDifficulty,
     };
   }
 }
