@@ -19,14 +19,14 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** typecheck y pruebas existentes pasan y ninguna prueba hace
       solicitudes de red.
 
-- [ ] **T2. Esquema y migración de procedencia.**
+- [x] **T2. Esquema y migración de procedencia.**
       Añadir `provider`, `providerModel` y `fallbackReason` a `ReplyOperation`, y
       `fallbackMode`/`fallbackAt` a `PracticeSession`; generar la migración.
       (RF: RF-7, RF-8, RF-10)
       **Hecho cuando:** `prisma validate` y la migración aplican en la base de pruebas,
       y las operaciones históricas quedan con valores nulos.
 
-- [ ] **T3. Construcción del prompt.**
+- [x] **T3. Construcción del prompt.**
       Crear `src/conversation/prompt.ts`: instrucción de sistema, contexto permitido,
       ventana de 20 mensajes y turno actual, sin correo, nombre ni identificadores.
       (RF: RF-1, RF-2, RF-3)
