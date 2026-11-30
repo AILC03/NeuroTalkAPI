@@ -116,11 +116,16 @@ inferir mejoras de comunicación.
 - Una consulta con historial grande no carga todas las prácticas en memoria.
 - La respuesta documenta período, zona horaria y definición de práctica elegible.
 
+## Decisiones acordadas con el responsable
+
+| Tema | Decisión |
+| --- | --- |
+| Período de estadísticas | Predeterminado de 30 días; máximo de 366 |
+| Actividad diaria | Solo días con actividad, sin rellenar ceros |
+| Empate de escenario | `frequentScenarioTie: true` con orden alfabético estable |
+| Proveedor | Obligatorio y explícito; nunca se mezclan modos |
+| Zona horaria | La del perfil; el cliente no puede cambiarla por consulta |
+
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN] ¿El período de estadísticas es obligatorio o se usa uno por
-  defecto? Se propone predeterminado de 30 días y máximo de 366.
-- [NECESITA ACLARACIÓN] ¿La actividad diaria incluye días sin práctica? Se propone
-  incluir solo días con actividad para no generar listas largas vacías.
-- [NECESITA ACLARACIÓN] ¿Qué nombre recibe la marca de empate en el escenario frecuente?
-  Se propone `frequentScenarioTie: true` con orden alfabético estable.
+- Ninguna pendiente de decisión del responsable.
