@@ -1,5 +1,28 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 6: seguridad, sesión y privacidad
+
+### Implementación
+
+- `TRUST_PROXY` desactivado por defecto; se activa solo detrás del proxy de Render y los límites usan la IP real en ese caso.
+- Registro con aceptación explícita de aviso de privacidad, procesamiento con IA y mayoría de edad; tres filas en `UserConsent` con la versión `beta-1` y exposición en `GET /users/me`.
+- `DELETE /users/me/consents/:type` revoca; sin consentimiento vigente de IA, las prácticas reales responden 403 `AI_CONSENT_REQUIRED` y el modo simulado sigue disponible.
+- Purga oportunista de sesiones y tokens vencidos o revocados hace más de siete días, sin bloquear la respuesta.
+- `overrides` de dependencias: `body-parser` 2.4.0 y `fast-uri` 3.1.9.
+- Documento nuevo `docs/sesion-web.md` con responsabilidades del servidor y del cliente.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 139 pruebas aprobadas con PostgreSQL de pruebas en contenedor local.
+- `npm audit`: de 5 alertas (4 altas, 1 moderada) a 3 altas, todas en herramientas de desarrollo de Prisma; justificación en `docs/seguridad-privacidad.md`.
+- Cobertura nueva: consentimientos, revocación con bloqueo de prácticas reales, purga sin afectar sesiones vigentes y confianza de proxy.
+
+### Pendiente
+
+- Diagnóstico real de cookies entre Vercel y Render desde un navegador; requiere abrir la web publicada.
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
 ## 2026-11-29 — Etapa 5: correo, verificación y recuperación
 
 ### Implementación
