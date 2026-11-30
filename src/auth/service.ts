@@ -7,6 +7,7 @@ import { assertAcceptances, listConsents, recordConsents, revokeConsent, type Ac
 import { RESET_TOKEN_TTL_MS, VERIFICATION_TOKEN_TTL_MS } from "../config/limits.js";
 import { passwordResetEmail, verificationEmail } from "../email/templates.js";
 import type { EmailSender } from "../email/brevo.js";
+import { purgeExpired } from "./cleanup.js";
 
 const publicUser = { id: true, displayName: true, email: true, timeZone: true, emailVerifiedAt: true } as const;
 function invalidCredentials() { return new AppError(401, "INVALID_CREDENTIALS", "Correo o contraseña incorrectos."); }
@@ -22,9 +23,20 @@ export interface AuthEmailOptions {
 }
 
 export class AuthService {
-  constructor(private readonly db: PrismaClient, private readonly secret: string, private readonly email?: AuthEmailOptions) {}
+  constructor(private readonly db: PrismaClient, private readonly secret: string, private readonly email?: AuthEmailOptions,
+    private readonly purgeFn?: () => Promise<unknown>) {}
+
+  /**
+   * Purga oportunista: se ejecuta sin bloquear la respuesta y un fallo no altera la
+   * operación del usuario.
+   */
+  private purgeNow() {
+    const run = this.purgeFn ?? (() => purgeExpired(this.db));
+    void run().catch(() => undefined);
+  }
 
   async register(input: { displayName: string; email: string; password: string; acceptances: Acceptances }) {
+    this.purgeNow();
     assertAcceptances(input.acceptances);
     const passwordHash = await bcrypt.hash(input.password, 12);
     try {
@@ -44,6 +56,7 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
+    this.purgeNow();
     const user = await this.db.user.findUnique({ where: { email } });
     // Un hash válido ficticio evita omitir todo el costo bcrypt si no existe el correo.
     const valid = await bcrypt.compare(password, user?.passwordHash ?? "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW");
@@ -60,6 +73,7 @@ export class AuthService {
   }
 
   async refresh(token: string) {
+    this.purgeNow();
     const now = new Date();
     const tokenHash = hashToken(token);
     const refreshToken = newRefreshToken();
