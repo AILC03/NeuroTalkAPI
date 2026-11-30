@@ -39,10 +39,13 @@ Detalle y evidencia: `specs/001-preparar-gemini/tasks.md`. Las cuotas de AI Stud
 quedan pendientes de consulta real, y las migraciones se aplican a Supabase al
 integrar la Beta en `main`.
 
-**Cuota observada el 29 de noviembre de 2026 en AI Studio:** modelo **Gemini 3.5
-Flash Lite** con 15 solicitudes por minuto, 250 000 tokens por minuto y 500
-solicitudes por día. Falta confirmar si `gemini-3.8-flash` aparece con cuota propia
-en ese mismo panel antes de fijar el modelo definitivo.
+**Cuota observada el 29 de noviembre de 2026 en AI Studio (categoría “Modelos de
+texto de salida”, orden RPM / TPM / RPD):**
+
+| Modelo | RPM | TPM | RPD | Viabilidad |
+| --- | --- | --- | --- | --- |
+| Gemini 3.8 Flash | 5 | 250 000 | 20 | No alcanza: una práctica de 30 turnos necesita ~31 solicitudes |
+| Gemini 3.5 Flash Lite | 15 | 250 000 | 500 | Viable: permite unas 16 prácticas completas al día |
 
 **Hecho cuando:** la configuración inválida impide iniciar el modo real con mensaje claro y ninguna respuesta HTTP expone la clave.
 
