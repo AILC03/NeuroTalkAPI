@@ -17,5 +17,15 @@ export const STATISTICS_DEFAULT_DAYS = 30;
 /** Período máximo consultable en estadísticas e historial, en días. */
 export const STATISTICS_MAX_DAYS = 366;
 
+/** Vigencia del enlace de verificación de correo (24 horas). */
+export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Vigencia del enlace de recuperación de contraseña (30 minutos). */
+export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+
+/** Ventana y máximo de solicitudes de correo por usuario, IP y dirección. */
+export const EMAIL_RATE_WINDOW_MS = 60 * 60 * 1000;
+export const EMAIL_RATE_LIMIT = 5;
+
 /** Tamaño máximo de una respuesta del modelo, en puntos Unicode. */
 export const MAX_REPLY_CHARS = 2_000;

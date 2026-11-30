@@ -104,8 +104,7 @@ test("configuración de Gemini exige clave y modelo solo en modo real", () => {
   assert.equal(real.GEMINI_TIMEOUT_MS, PROVIDER_TIMEOUT_DEFAULT_MS);
 });
 
-test("timeout del proveedor queda por debajo del arrendamiento", () => {
-  for (const GEMINI_TIMEOUT_MS of ["0", "4999", "120001", "abc", "3.5"]) {
+test("timeout del proveedor queda por debajo del arrendamiento", () => {  for (const GEMINI_TIMEOUT_MS of ["0", "4999", "120001", "abc", "3.5"]) {
     assert.throws(() => parseEnv({ GEMINI_TIMEOUT_MS }));
   }
   assert.equal(parseEnv({ GEMINI_TIMEOUT_MS: "45000" }).GEMINI_TIMEOUT_MS, 45_000);
@@ -113,4 +112,24 @@ test("timeout del proveedor queda por debajo del arrendamiento", () => {
   assert.doesNotThrow(() => assertTimeoutBelowLease(PROVIDER_TIMEOUT_DEFAULT_MS, REPLY_LEASE_MS));
   assert.throws(() => assertTimeoutBelowLease(REPLY_LEASE_MS, REPLY_LEASE_MS));
   assert.throws(() => assertTimeoutBelowLease(REPLY_LEASE_MS + 1, REPLY_LEASE_MS));
+});
+
+test("el correo se habilita solo con configuración completa", () => {
+  const off = parseEnv({});
+  assert.equal(off.emailConfigured, false);
+  assert.equal(off.EMAIL_FROM_NAME, "NeuroTalk");
+  assert.equal(off.BREVO_API_KEY, undefined);
+
+  assert.throws(() => parseEnv({ BREVO_API_KEY: "clave-ficticia" }), /se configuran juntas/);
+  assert.throws(() => parseEnv({ EMAIL_FROM_ADDRESS: "correo@example.test" }), /se configuran juntas/);
+  assert.throws(() => parseEnv({ APP_WEB_URL: "https://neurotalk.vercel.app" }), /se configuran juntas/);
+  assert.throws(() => parseEnv({ BREVO_API_KEY: "clave-ficticia", EMAIL_FROM_ADDRESS: "no-es-correo", APP_WEB_URL: "https://neurotalk.vercel.app" }));
+  assert.throws(() => parseEnv({ BREVO_API_KEY: "clave-ficticia", EMAIL_FROM_ADDRESS: "correo@example.test", APP_WEB_URL: "https://neurotalk.vercel.app/" }));
+  assert.throws(() => parseEnv({ BREVO_API_KEY: "clave-ficticia", EMAIL_FROM_ADDRESS: "correo@example.test", APP_WEB_URL: "/app" }));
+
+  const on = parseEnv({ BREVO_API_KEY: "clave-ficticia", EMAIL_FROM_ADDRESS: "Correo@Example.test",
+    EMAIL_FROM_NAME: "NeuroTalk Beta", APP_WEB_URL: "https://neurotalk.vercel.app" });
+  assert.equal(on.emailConfigured, true);
+  assert.equal(on.EMAIL_FROM_ADDRESS, "correo@example.test");
+  assert.equal(on.EMAIL_FROM_NAME, "NeuroTalk Beta");
 });

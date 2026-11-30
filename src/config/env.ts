@@ -22,6 +22,14 @@ const schema = z.object({
     .default(PROVIDER_TIMEOUT_DEFAULT_MS),
   DATABASE_URL: z.string().url().refine((value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol)).optional(),
   JWT_ACCESS_SECRET: z.string().min(32).optional(),
+  // Correo transaccional con Brevo. Las tres variables se configuran juntas.
+  BREVO_API_KEY: z.string().trim().min(1).max(256).optional(),
+  EMAIL_FROM_ADDRESS: z.string().trim().toLowerCase().email().max(254).optional(),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(80).default("NeuroTalk"),
+  APP_WEB_URL: z.string().url().refine((value) => {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && url.origin === value;
+  }, "Usa una URL HTTP(S) sin ruta ni barra final.").optional(),
 });
 
 /**
@@ -66,7 +74,13 @@ export function parseEnv(input: NodeJS.ProcessEnv) {
     throw new Error("Configuración inválida: GEMINI_API_KEY y GEMINI_MODEL son obligatorias cuando CONVERSATION_PROVIDER=GEMINI.");
   }
   assertTimeoutBelowLease(parsed.data.GEMINI_TIMEOUT_MS);
-  return { ...parsed.data, clientOrigins: origins };
+  // El correo se habilita solo con la clave de Brevo; entonces exige remitente y URL.
+  const emailParts = [parsed.data.BREVO_API_KEY, parsed.data.EMAIL_FROM_ADDRESS, parsed.data.APP_WEB_URL];
+  const emailConfigured = Boolean(parsed.data.BREVO_API_KEY);
+  if (emailParts.some(Boolean) && !emailParts.every(Boolean)) {
+    throw new Error("Configuración inválida: BREVO_API_KEY, EMAIL_FROM_ADDRESS y APP_WEB_URL se configuran juntas.");
+  }
+  return { ...parsed.data, clientOrigins: origins, emailConfigured };
 }
 
 export type AppConfig = ReturnType<typeof parseEnv>;

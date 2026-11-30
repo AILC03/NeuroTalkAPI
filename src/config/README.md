@@ -7,12 +7,16 @@
 - `REPLY_LEASE_MS = 150_000`: arrendamiento de una operación de respuesta; `practices/state.ts` lo reexporta para no duplicar el valor. Cualquier timeout de proveedor debe quedar por debajo.
 - `PROMPT_HISTORY_LIMIT = 20`: turnos recientes enviados al proveedor en cada solicitud.
 - `MAX_REPLY_CHARS = 2_000`: máximo de una respuesta del modelo, en puntos Unicode.
+- `VERIFICATION_TOKEN_TTL_MS` y `RESET_TOKEN_TTL_MS`: vigencia de los enlaces de correo (24 h y 30 min).
+- `EMAIL_RATE_WINDOW_MS` y `EMAIL_RATE_LIMIT`: ventana y máximo de solicitudes de correo (5 por hora).
 
 ## Variables
 
 - NODE_ENV: development/test/production; PORT: entero 1–65535.
 - CLIENT_ORIGINS: lista separada por comas de orígenes HTTP(S) exactos, sin rutas ni barra final. No acepta `*`.
 - CONVERSATION_PROVIDER: `SIMULATED` (predeterminado) o `GEMINI`. OpenAI no se usa en la Beta y se rechaza en arranque.
+- BREVO_API_KEY, EMAIL_FROM_ADDRESS y APP_WEB_URL: se configuran juntas para habilitar correo; sin ellas los endpoints de correo responden 503 y el resto de la API funciona.
+- EMAIL_FROM_NAME: nombre visible del remitente, predeterminado "NeuroTalk".
 - GEMINI_API_KEY, GEMINI_MODEL: obligatorias juntas solo cuando `CONVERSATION_PROVIDER=GEMINI`; nunca se registran ni se devuelven.
 - GEMINI_TIMEOUT_MS: entero entre 5 000 y 120 000; predeterminado 120 000. Debe ser menor que `REPLY_LEASE_MS` (150 000) o el arranque falla.
 - DATABASE_URL y JWT_ACCESS_SECRET: configurar juntas; protocolo PostgreSQL y secreto mínimo de 32 caracteres. Producción exige ambas.
