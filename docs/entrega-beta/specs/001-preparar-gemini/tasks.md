@@ -28,7 +28,7 @@ para ajustar el timeout.
       **Hecho cuando:** `npm run db:validate` pasa, la migración se aplica en la base
       de pruebas y una práctica existente conserva `SIMULATED` con `providerModel` nulo.
 
-- [ ] **T3. Validación de configuración del modo real.**
+- [x] **T3. Validación de configuración del modo real.**
       Añadir `GEMINI_API_KEY`, `GEMINI_MODEL` y `GEMINI_TIMEOUT_MS` (predeterminado
       120 000, rango 5 000–120 000) y exigirlas juntas solo cuando
       `CONVERSATION_PROVIDER=GEMINI`; rechazar timeout ≥ arrendamiento y proveedor no
