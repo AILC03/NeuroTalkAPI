@@ -13,7 +13,7 @@ para ajustar el timeout.
 
 ---
 
-- [ ] **T1. Constante única de arrendamiento.**
+- [x] **T1. Constante única de arrendamiento.**
       Crear `src/config/limits.ts` con `REPLY_LEASE_MS = 150_000` y reexportarlo desde
       `src/practices/state.ts` sin cambiar los imports existentes.
       (RF: RF-12)
