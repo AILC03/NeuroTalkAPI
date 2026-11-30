@@ -58,7 +58,7 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** el arranque en modo real construye el proveedor sin hacer
       solicitudes, y el modo simulado sigue arrancando sin clave.
 
-- [ ] **T7. Historial y respaldo en `processReply`.**
+- [x] **T7. Historial y respaldo en `processReply`.**
       Enviar la ventana de turnos, aplicar respaldo ante fallos técnicos (red, cuota,
       límite por minuto, timeout, respuesta vacía), guardar procedencia y motivo, y
       activar `fallbackMode` tras tres respaldos consecutivos. El bloqueo de seguridad

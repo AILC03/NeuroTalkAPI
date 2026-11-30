@@ -7,7 +7,7 @@ import { createDatabase } from "../src/db/client.js";
 import { seedScenarios } from "../src/scenarios/seed.js";
 import { ScenarioService } from "../src/scenarios/service.js";
 import { PracticeService } from "../src/practices/service.js";
-import { SimulatedProvider, type ConversationProvider } from "../src/conversation/provider.js";
+import { SimulatedProvider, ProviderError, type ConversationProvider } from "../src/conversation/provider.js";
 import { configurationSchema, snapshotSchema } from "../src/scenarios/configuration.js";
 import { messageInput } from "../src/practices/routes.js";
 import { AuthService } from "../src/auth/service.js";
@@ -91,6 +91,67 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } });
       assert.equal(stored.provider, "GEMINI");
       assert.equal(stored.providerModel, "gemini-3.8-flash");
+      await clear();
+    });
+
+    await suite.test("el fallo técnico responde con simulador identificado", async () => {
+      const failing = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { throw new ProviderError("QUOTA"); } });
+      const created = await failing.create(user.id, input());
+      assert.equal(created.practice.latestReply?.status, "READY");
+      assert.equal(created.practice.latestReply?.provider, "SIMULATED");
+      assert.equal(created.practice.latestReply?.fallbackReason, "QUOTA");
+      const messages = await failing.messages(user.id, created.practice.id, 20);
+      assert.equal(messages.items.length, 1);
+      assert.equal(messages.items[0]!.role, "ASSISTANT");
+      await clear();
+    });
+
+    await suite.test("el bloqueo de seguridad no se sustituye por el simulador", async () => {
+      const blocked = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { throw new ProviderError("BLOCKED"); } });
+      const created = await blocked.create(user.id, input());
+      assert.equal(created.practice.latestReply?.status, "FAILED");
+      assert.equal(created.practice.latestReply?.errorCode, "BLOCKED");
+      assert.equal(created.practice.status, "ACTIVE");
+      const messages = await blocked.messages(user.id, created.practice.id, 20);
+      assert.equal(messages.items.length, 0);
+      await clear();
+    });
+
+    await suite.test("tres respaldos consecutivos degradan la práctica y dejan de llamar al proveedor", async () => {
+      let calls = 0;
+      const failing = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { calls += 1; throw new ProviderError("RATE_LIMIT"); } });
+      const created = await failing.create(user.id, input());
+      assert.equal(created.practice.fallbackMode, false);
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Primera" });
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Segunda" });
+      const degraded = await failing.get(user.id, created.practice.id);
+      assert.equal(degraded.fallbackMode, true);
+      const before = calls;
+      await failing.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Tercera" });
+      assert.equal(calls, before, "una práctica degradada no debe volver a llamar al proveedor");
+      const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } });
+      assert.equal(stored.fallbackMode, true);
+      assert.ok(stored.fallbackAt);
+      const latest = await db.replyOperation.findFirstOrThrow({ where: { sessionId: created.practice.id }, orderBy: { createdAt: "desc" } });
+      assert.equal(latest.fallbackReason, "DEGRADED");
+      await clear();
+    });
+
+    await suite.test("un respaldo aislado vuelve a intentar el proveedor real", async () => {
+      let calls = 0;
+      const flaky = new PracticeService(db, { name: "GEMINI" as const, model: "gemini-3.5-flash-lite",
+        async generate() { calls += 1; if (calls === 1) throw new ProviderError("TIMEOUT"); return "Respuesta real."; } });
+      const created = await flaky.create(user.id, input());
+      assert.equal(created.practice.latestReply?.provider, "SIMULATED");
+      await flaky.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Hola de nuevo" });
+      const latest = await db.replyOperation.findFirstOrThrow({ where: { sessionId: created.practice.id }, orderBy: { createdAt: "desc" } });
+      assert.equal(latest.provider, "GEMINI");
+      assert.equal(latest.fallbackReason, null);
+      assert.equal(latest.model, "gemini-3.5-flash-lite");
+      assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: created.practice.id } })).fallbackMode, false);
       await clear();
     });
 

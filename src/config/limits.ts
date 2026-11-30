@@ -8,5 +8,8 @@ export const REPLY_LEASE_MS = 150_000;
 /** Turnos recientes que se envían al proveedor real en cada solicitud. */
 export const PROMPT_HISTORY_LIMIT = 20;
 
+/** Respaldos consecutivos que degradan la práctica al simulador. */
+export const CONSECUTIVE_FALLBACK_LIMIT = 3;
+
 /** Tamaño máximo de una respuesta del modelo, en puntos Unicode. */
 export const MAX_REPLY_CHARS = 2_000;
