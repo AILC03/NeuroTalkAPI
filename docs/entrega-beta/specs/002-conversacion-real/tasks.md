@@ -11,7 +11,7 @@ se aplican a Supabase al integrar en `main`.
 
 ---
 
-- [ ] **T1. Constantes de conversación y transporte inyectable.**
+- [x] **T1. Constantes de conversación y transporte inyectable.**
       Añadir `PROMPT_HISTORY_LIMIT = 20` y `MAX_REPLY_CHARS = 2000` a
       `src/config/limits.ts`; `GeminiProvider` recibe clave, modelo, timeout y un
       transporte opcional para pruebas.
