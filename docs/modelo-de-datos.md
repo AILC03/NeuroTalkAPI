@@ -27,13 +27,15 @@ erDiagram
 | UserConsent | Beta: tipo/versión de aviso o consentimiento, fecha de aceptación/revocación; texto y mecanismo legal pendientes |
 | Scenario | Clave estable única y disponibilidad; nueve registros iniciales |
 | ScenarioVersion | Número de versión por escenario; título, categoría, descripción pública, contexto, rol IA, objetivo, iniciador, duración estimada, configuración/guiones versionados |
-| PracticeSession | Propietario, versión del escenario, instantánea de configuración, contexto personalizado, dificultad, proveedor, estados de práctica/feedback, conteo USER, actividad y cierre |
+| PracticeSession | Propietario, versión del escenario, instantánea de configuración, contexto personalizado, dificultad, proveedor y modelo del proveedor, estados de práctica/feedback, conteo USER, actividad y cierre |
 | PracticeActivity | Intervalo de tiempo abierto/cerrado de práctica; no es telemetría de teclado |
 | Message | Rol USER/ASSISTANT, texto, secuencia, ID de envío cliente para USER y vínculo único a operación para respuesta ASSISTANT |
 | ReplyOperation | Respuesta pendiente/en proceso/lista/fallida; vínculo único a un USER o mensaje inicial, ID de intento y vencimiento; modelo/prompt/tokens opcionales |
 | Feedback | Un resultado visible por práctica; resumen, listas de fortalezas/aspectos y recomendación; versiones/modelo y momento de generación |
 
 `scenarioSnapshot` contiene la configuración efectiva completa al iniciar (incluye versión, comportamiento por dificultad y versión de guion/prompt). `customContext` solo campos permitidos por escenario; validar con esquema de entrada. JSON no significa entrada arbitraria confiable. Las instantáneas no se devuelven completas al cliente si contienen instrucciones internas.
+
+`provider` admite `SIMULATED`, `GEMINI` y `OPENAI`; este último se conserva para no romper datos históricos. `providerModel` registra el identificador de modelo usado en una práctica real y debe quedar nulo cuando el proveedor es `SIMULATED` (restricción `PracticeSession_model_matches_provider`).
 
 Para el Avance 2 se implementan User, Scenario, ScenarioVersion, PracticeSession, Message, PracticeActivity, ReplyOperation y AuthSession. Feedback, tokens de correo y consentimientos se dejan diseñados para la Beta; no se afirma que sus flujos estén implementados.
 

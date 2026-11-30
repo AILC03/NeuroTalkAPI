@@ -26,6 +26,7 @@ enum MessageRole {
 
 enum ConversationProvider {
   SIMULATED
+  GEMINI
   OPENAI
 }
 
@@ -166,6 +167,7 @@ model PracticeSession {
   customContext      Json
   difficulty         Difficulty
   provider           ConversationProvider @default(SIMULATED)
+  providerModel      String?              @db.VarChar(120)
   status             PracticeStatus       @default(ACTIVE)
   feedbackStatus     FeedbackStatus       @default(NOT_REQUESTED)
   userMessageCount   Int                  @default(0)

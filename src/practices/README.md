@@ -10,7 +10,7 @@
 
 - Cinco pendientes por usuario (ACTIVE/PAUSED/CLOSING), con bloqueo de User para creaciones concurrentes.
 - UUID de creación por usuario y UUID de envío por práctica. Repetir con otro contenido/configuración devuelve 409.
-- Snapshot inmutable de versión/contexto y proveedor SIMULATED fijado al crear.
+- Snapshot inmutable de versión/contexto y proveedor fijado al crear (SIMULATED hoy; GEMINI preparado con `providerModel`).
 - Hasta 30 mensajes USER, 2,000 puntos Unicode; aviso persistente desde 25. Mensajes inmodificables.
 - Una operación pendiente por práctica. Secuencias calculadas bajo bloqueo; generación fuera de la transacción.
 - Pausa explícita/salida notificable y normalización de inactividad a 15 minutos al acceder. Duración por intervalos, sin pausa ni espera de feedback.
