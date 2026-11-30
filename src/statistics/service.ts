@@ -19,6 +19,8 @@ export interface StatisticsResponse {
   activity: Array<{ date: string; practices: number; seconds: number }>;
   byCategory: Array<{ category: string; practices: number; seconds: number }>;
   byDifficulty: Array<{ difficulty: string; practices: number; seconds: number }>;
+  frequentScenario: { scenarioId: string; title: string; practices: number } | null;
+  frequentScenarioTie: boolean;
 }
 
 /**
@@ -89,6 +91,16 @@ export class StatisticsService {
       ORDER BY 1
     `);
 
+    // Escenario más frecuente; se piden dos filas para detectar empate con orden estable.
+    const scenarios = await this.db.$queryRaw<Array<{ scenarioId: string; title: string; practices: number }>>(Prisma.sql`
+      ${cte}
+      SELECT s."scenarioId"::text AS "scenarioId", s.title, COUNT(*)::int AS practices
+      FROM sessions s
+      GROUP BY 1, 2
+      ORDER BY practices DESC, s.title ASC
+      LIMIT 2
+    `);
+
     return {
       period: { from: range.from.toISOString(), to: range.to.toISOString(), timeZone: profile.timeZone },
       provider: input.provider,
@@ -97,6 +109,11 @@ export class StatisticsService {
       activity,
       byCategory,
       byDifficulty,
+      frequentScenario: scenarios[0]
+        ? { scenarioId: scenarios[0].scenarioId, title: scenarios[0].title, practices: scenarios[0].practices }
+        : null,
+      // Empate explícito: dos escenarios con el mismo número de prácticas.
+      frequentScenarioTie: scenarios.length > 1 && scenarios[0]!.practices === scenarios[1]!.practices,
     };
   }
 }

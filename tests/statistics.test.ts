@@ -94,12 +94,40 @@ test("estadísticas sobre PostgreSQL real", { skip: !url }, async (suite) => {
       assert.deepEqual(result.byDifficulty.map((item) => [item.difficulty, item.practices]), [["EASY", 1], ["MEDIUM", 1]]);
     });
 
+    await suite.test("escenario frecuente y empate explícito", async () => {
+      await clear();
+      now = new Date("2026-11-29T18:00:00.000Z");
+      await create(simulated, 1, 30);
+      await create(simulated, 1, 30);
+      const single = await statistics.get(user.id, { provider: "SIMULATED" });
+      assert.equal(single.frequentScenario?.title, "Entrevista de trabajo");
+      assert.equal(single.frequentScenario?.practices, 2);
+      assert.equal(single.frequentScenarioTie, false);
+
+      const teacher = (await scenarios.list({ category: "ACADEMIC" })).items[0]!;
+      await clear();
+      await create(simulated, 1, 30);
+      const created = await simulated.create(user.id, { clientRequestId: randomUUID(), scenarioId: teacher.id, difficulty: "EASY", customContext: {} });
+      await simulated.send(user.id, created.practice.id, { clientMessageId: randomUUID(), content: "Hola" });
+      await simulated.finish(user.id, created.practice.id);
+      now = new Date(now.getTime() + 1_000);
+
+      const tied = await statistics.get(user.id, { provider: "SIMULATED" });
+      assert.equal(tied.frequentScenario?.practices, 1);
+      assert.equal(tied.frequentScenarioTie, true);
+      // El desempate es alfabético y estable: se elige el título menor.
+      assert.equal(tied.frequentScenario?.title,
+        [interview.title, teacher.title].sort((left, right) => left.localeCompare(right))[0]);
+    });
+
     await suite.test("sin datos devuelve ceros y no inventa métricas", async () => {
       const result = await statistics.get(user.id, { provider: "GEMINI", from: "2020-01-01", to: "2020-02-01" });
       assert.deepEqual(result.totals, { practices: 0, seconds: 0 });
       assert.deepEqual(result.activity, []);
       assert.deepEqual(result.byCategory, []);
       assert.deepEqual(result.byDifficulty, []);
+      assert.equal(result.frequentScenario, null);
+      assert.equal(result.frequentScenarioTie, false);
     });
   } finally {
     await db.user.deleteMany({ where: { id: { in: ids } } });
