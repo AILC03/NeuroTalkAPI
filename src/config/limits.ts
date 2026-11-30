@@ -11,5 +11,11 @@ export const PROMPT_HISTORY_LIMIT = 20;
 /** Respaldos consecutivos que degradan la práctica al simulador. */
 export const CONSECUTIVE_FALLBACK_LIMIT = 3;
 
+/** Período predeterminado de estadísticas, en días. */
+export const STATISTICS_DEFAULT_DAYS = 30;
+
+/** Período máximo consultable en estadísticas e historial, en días. */
+export const STATISTICS_MAX_DAYS = 366;
+
 /** Tamaño máximo de una respuesta del modelo, en puntos Unicode. */
 export const MAX_REPLY_CHARS = 2_000;
