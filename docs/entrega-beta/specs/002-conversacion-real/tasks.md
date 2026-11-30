@@ -91,13 +91,15 @@ se aplican a Supabase al integrar en `main`.
       **Hecho cuando:** la suite queda en verde y cada RF tiene al menos una prueba
       asociada.
 
-- [ ] **T11. Prueba manual con Gemini.**
+- [x] **T11. Prueba manual con Gemini.**
       Con autorización explícita, ejecutar un turno real contra `gemini-3.5-flash-lite`
       y registrar fecha, modelo y resultado sin credenciales ni contenido íntegro.
       (RF: RF-1, RF-16)
       **Hecho cuando:** existe evidencia de una respuesta real y del consumo observado
       en AI Studio.
-      *Bloqueada el 29 de noviembre de 2026:* el proyecto de la clave respondió
-      `403 PERMISSION_DENIED` — «The Gemini API free tier is not available for this
-      project». No se obtuvo respuesta del modelo. Requiere un proyecto con nivel
-      gratuito habilitado.
+      *Completada el 29 de noviembre de 2026:* con una clave de un proyecto con nivel
+      gratuito se obtuvo respuesta real de `gemini-3.5-flash-lite`. Recorrido local
+      sobre la base de pruebas: práctica creada y un envío, ambas operaciones `READY`
+      con `provider: GEMINI` y sin respaldo, en ~1.5 s por turno. Consumo aproximado:
+      5 solicitudes. La prueba detectó y corrigió que un escenario iniciado por el
+      personaje enviaba contenido vacío y caía al simulador con `EMPTY`.

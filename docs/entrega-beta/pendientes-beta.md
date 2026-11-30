@@ -51,16 +51,16 @@ texto de salida”, orden RPM / TPM / RPD):**
 
 ## Etapa 2 — Conversación real
 
-- [ ] Implementar el proveedor de Gemini cumpliendo el contrato `ConversationProvider`.
-- [ ] Construir el contexto desde el snapshot, dificultad, personaje y contexto opcional.
-- [ ] Excluir del envío correo, nombre y cualquier identidad del usuario.
-- [ ] Tratar la respuesta del modelo como texto no confiable: sin HTML, comandos ni enlaces ejecutables.
-- [ ] Aplicar timeout de 120 s, menor que el arrendamiento de 150 s de la operación.
-- [ ] Normalizar y probar cuota agotada (429), error del proveedor, timeout y respuesta vacía con respaldo identificado; el bloqueo por seguridad falla sin respaldo.
-- [ ] Conservar el mensaje confirmado y la operación recuperable en todos los fallos.
-- [ ] Garantizar una sola respuesta por turno y descartar resultados de intentos invalidados por reintento, cierre o borrado, no por pausa.
-- [ ] Mantener `SIMULATED` como valor por defecto y disponible para pruebas.
-- [ ] Exponer el origen de cada respuesta y si la práctica quedó en modo de respaldo.
+- [x] Implementar el proveedor de Gemini cumpliendo el contrato `ConversationProvider`.
+- [x] Construir el contexto desde el snapshot, dificultad, personaje y contexto opcional.
+- [x] Excluir del envío correo, nombre y cualquier identidad del usuario.
+- [x] Tratar la respuesta del modelo como texto no confiable: sin HTML, comandos ni enlaces ejecutables.
+- [x] Aplicar timeout de 120 s, menor que el arrendamiento de 150 s de la operación.
+- [x] Normalizar y probar cuota agotada (429), error del proveedor, timeout y respuesta vacía con respaldo identificado; el bloqueo por seguridad falla sin respaldo.
+- [x] Conservar el mensaje confirmado y la operación recuperable en todos los fallos.
+- [x] Garantizar una sola respuesta por turno y descartar resultados de intentos invalidados por reintento, cierre o borrado, no por pausa.
+- [x] Mantener `SIMULATED` como valor por defecto y disponible para pruebas.
+- [x] Exponer el origen de cada respuesta y si la práctica quedó en modo de respaldo.
 
 **Hecho cuando:** una práctica real completa turnos con Gemini, no duplica respuestas bajo concurrencia, reintento o cierre, y cada fallo probado deja la operación en un estado recuperable.
 

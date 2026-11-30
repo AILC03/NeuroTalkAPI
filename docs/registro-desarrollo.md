@@ -19,13 +19,15 @@
 ### Verificación ejecutada
 
 - `npm run typecheck`, `npm run build` y `prisma validate` correctos.
-- `npm test`: 58 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales a Gemini.
+- `npm test`: 59 pruebas aprobadas con PostgreSQL de pruebas en contenedor local, sin llamadas reales a Gemini.
 - Pruebas nuevas: prompt y ventana, adaptador con transporte falso, saneado, respaldo por cuota, bloqueo sin respaldo, degradación y reintento tras fallo aislado.
+- **Prueba real el 29 de noviembre de 2026:** respuesta de `gemini-3.5-flash-lite` en ~1.5 s; recorrido local de una práctica y un envío, ambas operaciones `READY` con `provider: GEMINI` y sin respaldo. Consumo aproximado: 5 solicitudes del nivel gratuito.
+- La prueba real detectó que un escenario iniciado por el personaje enviaba contenido vacío y caía al simulador con `EMPTY`; corregido con un turno inicial explícito y su prueba.
 
 ### Pendiente
 
-- Prueba manual contra Gemini real y registro de consumo. El 29 de noviembre de 2026 el proyecto devolvió `403 PERMISSION_DENIED` («The Gemini API free tier is not available for this project»): falta un proyecto con nivel gratuito habilitado, no se obtuvo respuesta del modelo ni consumo.
 - Aplicación de las migraciones a Supabase al integrar en `main`.
+- Activar `CONVERSATION_PROVIDER=GEMINI` y `GEMINI_API_KEY` en Render cuando se decida publicar la Beta.
 
 ## 2026-11-19 — Docker, Supabase y despliegues web
 
