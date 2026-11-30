@@ -22,6 +22,10 @@ function fixture() {
     async me(id) { assert.equal(id, userId); return user; },
     async updateProfile(id, data) { assert.equal(id, userId); return { ...user, ...data }; },
     async deleteAccount(id) { assert.equal(id, userId); },
+    async requestVerification() { return { alreadyVerified: false }; },
+    async confirmVerification() {},
+    async requestPasswordReset() {},
+    async confirmPasswordReset() {},
   };
   return { app: createApp(parseEnv({ NODE_ENV: "test" }), auth), email: () => receivedEmail };
 }
