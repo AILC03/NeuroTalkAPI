@@ -1,5 +1,26 @@
 # Registro de desarrollo
 
+## 2026-11-29 — Etapa 5: correo, verificación y recuperación
+
+### Implementación
+
+- `src/email/`: cliente de Brevo con transporte inyectable, errores normalizados (`EMAIL_AUTH`, `EMAIL_QUOTA`, `EMAIL_TIMEOUT`, `EMAIL_ERROR`) y plantillas propias en español.
+- `src/auth/actionTokens.ts`: tokens de 32 bytes, solo hash en base, invalidación del anterior y consumo único con protección ante carreras.
+- Verificación de correo con caducidad de 24 h y recuperación de contraseña con 30 min; cambiar la contraseña revoca todas las sesiones.
+- Endpoints de correo con límite de 5 solicitudes por hora por usuario, IP y correo; respuesta uniforme para cuentas existentes e inexistentes.
+- Sin `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` y `APP_WEB_URL`, solo los endpoints de correo responden 503.
+
+### Verificación ejecutada
+
+- `npm run typecheck`, `npm run build` y `prisma validate` correctos.
+- `npm test`: 128 pruebas aprobadas con PostgreSQL de pruebas en contenedor local; ninguna envía correos reales.
+- Cobertura nueva: tokens (hash, caducidad, invalidación, consumo único), verificación, recuperación con revocación de dos sesiones, plantillas, cliente Brevo con 401/429/5xx/timeout, rutas con 401/202/204/400/503/429.
+
+### Pendiente
+
+- Envío real con Brevo y verificación del remitente (T9).
+- Aplicación de las migraciones a Supabase al integrar en `main`.
+
 ## 2026-11-29 — Etapa 4: historial avanzado y estadísticas
 
 ### Implementación

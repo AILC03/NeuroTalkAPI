@@ -41,12 +41,12 @@ Autorización `Authorization: Bearer <accessToken>` excepto registro/login/refre
 | GET `/users/me` | 200 `{id,displayName,email,timeZone,emailVerifiedAt}` | Avance 2 |
 | PATCH `/users/me` | `{displayName?,timeZone?}` → usuario propio actualizado; validar zona IANA | Avance 2 |
 | DELETE `/users/me` | `{password}` como reautenticación propuesta → 204 y borrar dependientes | Avance 2 |
-| POST `/auth/verification/request` | Cuenta autenticada → 202 sin token en respuesta | Beta |
+| POST `/auth/verification/request` | Cuenta autenticada → 202 sin token; 204 si ya estaba verificada | Beta |
 | POST `/auth/verification/confirm` | `{token}` → 204; inválido/caducado/consumido → 400 | Beta |
 | POST `/auth/password-reset/request` | `{email}` → siempre 202 con mensaje genérico | Beta |
 | POST `/auth/password-reset/confirm` | `{token,newPassword}` → 204, consumir y revocar sesiones | Beta |
 
-`user` nunca incluye hash, tokens de acción ni consentimientos internos. Registro no crea login implícito en esta propuesta. Avance 2 admite correo sin verificar; Beta exigirá verificación para comenzar nuevas prácticas (propuesta técnica a confirmar al implementar correo).
+`user` nunca incluye hash, tokens de acción ni consentimientos internos. Registro no crea login implícito en esta propuesta. La verificación de correo **no bloquea** prácticas en la Beta: queda disponible y `emailVerifiedAt` se expone en el perfil.
 
 Web: access token en memoria y refresh en cookie HttpOnly/Secure. Android: refresh en almacenamiento seguro. El endpoint de refresh se adapta al transporte, nunca expone cookie HttpOnly a JavaScript. Ver ADR-003 para implicaciones entre dominios.
 
