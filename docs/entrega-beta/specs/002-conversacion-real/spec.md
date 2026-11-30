@@ -3,6 +3,10 @@
 Etapa 2 de la [entrega de la Beta](../../pendientes-beta.md). Solo backend
 (`neurotalk-api`). Depende de la etapa 1, ya cerrada en verificación local.
 
+**Estado:** aprobada el 29 de noviembre de 2026. Correcciones aplicadas respecto al
+borrador: el bloqueo por políticas del proveedor no se sustituye por el simulador, y
+la pausa no invalida una respuesta válida ya solicitada.
+
 ## Contexto y objetivo
 
 La etapa 1 dejó el servidor preparado para Gemini: proveedor `GEMINI` en el
@@ -38,6 +42,7 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 | --- | --- |
 | Selección de modo | Solo por configuración del servidor; el cliente no elige proveedor |
 | Fallo o cuota agotada | Respaldo automático al simulador, siempre identificado y avisado |
+| Bloqueo por seguridad | Sin respaldo: la operación falla y el usuario decide reintentar |
 | Contexto enviado | Ventana de turnos recientes, no la conversación completa |
 | Modelo | `gemini-3.5-flash-lite` (15 RPM, 250 000 TPM, 500 RPD) |
 | Timeout | 120 s, menor que el arrendamiento de 150 s |
@@ -60,9 +65,9 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 
 ### Respaldo explícito
 
-- **RF-6:** SI el proveedor falla, agota la cuota, excede el timeout o bloquea el
-  contenido, ENTONCES EL SISTEMA generará esa respuesta con el simulador y continuará
-  la práctica sin perder el mensaje del usuario.
+- **RF-6:** SI el proveedor falla técnicamente (error de red, límite de solicitudes,
+  cuota agotada o timeout), ENTONCES EL SISTEMA generará esa respuesta con el simulador
+  y continuará la práctica sin perder el mensaje del usuario.
 - **RF-7:** CUANDO se use el respaldo, EL SISTEMA marcará la respuesta como simulada de
   respaldo y expondrá ese dato al cliente; nunca se presentará como generada por
   Gemini.
@@ -77,7 +82,8 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 ### Ciclo de vida y concurrencia
 
 - **RF-11:** EL SISTEMA aplicará el timeout configurado y descartará resultados de
-  intentos invalidados por reintento, pausa, cierre o borrado.
+  intentos invalidados por reintento, cierre o borrado. La pausa no invalida una
+  respuesta válida ya solicitada.
 - **RF-12:** SI el proceso se reinicia durante una operación pendiente, ENTONCES EL
   SISTEMA recuperará la operación por su arrendamiento sin duplicar respuestas.
 - **RF-13:** CUANDO la práctica esté pausada, EL SISTEMA no iniciará nuevas solicitudes
@@ -95,6 +101,11 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
   pruebas automatizadas sin proveedor falso.
 - **RF-18:** EL SISTEMA no registrará la clave, la conversación completa ni los
   encabezados del proveedor en los logs.
+- **RF-19:** SI el proveedor bloquea una respuesta por sus políticas de seguridad,
+  ENTONCES EL SISTEMA dejará la operación en `FAILED` con motivo `BLOCKED` y permitirá
+  reintento explícito, sin sustituirla por una respuesta del simulador.
+- **RF-20:** CUANDO una práctica se pause mientras se espera una respuesta válida, EL
+  SISTEMA la persistirá y no reactivará el tiempo de práctica.
 
 ## Requisitos no funcionales
 
@@ -115,11 +126,12 @@ proveedor falla o agota su cuota, porque la Beta se demuestra con el nivel gratu
 
 - Cuota diaria agotada a mitad de práctica.
 - Límite por minuto alcanzado con turnos rápidos.
-- Respuesta bloqueada por políticas de seguridad del proveedor.
-- Respuesta vacía, truncada o demasiado larga.
+- Respuesta bloqueada por políticas de seguridad del proveedor: falla sin respaldo.
+- Respuesta vacía, truncada o demasiado larga: respaldo identificado.
 - Timeout del proveedor justo antes del arrendamiento.
 - Reinicio del servicio con una operación en `PROCESSING`.
-- Pausa, cierre o borrado mientras se espera la respuesta.
+- Pausa mientras se espera respuesta: se conserva sin reactivar el tiempo.
+- Cierre o borrado mientras se espera la respuesta: se descarta lo tardío.
 - Dos envíos concurrentes desde pestañas distintas.
 - Escenario que inicia con mensaje del personaje.
 - Práctica creada en modo simulado antes de habilitar el modo real.

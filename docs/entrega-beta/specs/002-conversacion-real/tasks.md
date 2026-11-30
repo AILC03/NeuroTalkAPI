@@ -7,6 +7,8 @@ marcarla. Referencia: [plan](plan.md) y [spec](spec.md).
 código, sus pruebas y la documentación afectada. Las migraciones de todas las etapas
 se aplican a Supabase al integrar en `main`.
 
+**Estado:** aprobadas el 29 de noviembre de 2026.
+
 ---
 
 - [ ] **T1. Constantes de conversación y transporte inyectable.**
@@ -34,17 +36,19 @@ se aplican a Supabase al integrar en `main`.
 - [ ] **T4. Adaptador REST con timeout y clasificación de errores.**
       Crear `src/conversation/gemini.ts` con `fetch` inyectable, `AbortSignal`,
       normalización de la respuesta y motivos `QUOTA`, `RATE_LIMIT`, `TIMEOUT`,
-      `EMPTY`, `BLOCKED`, `ERROR`.
-      (RF: RF-1, RF-4, RF-16, RF-18)
+      `EMPTY`, `BLOCKED`, `ERROR`. El bloqueo de seguridad se propaga como fallo, no
+      como respuesta de respaldo.
+      (RF: RF-1, RF-4, RF-16, RF-18, RF-19)
       **Hecho cuando:** las pruebas con transporte falso cubren 200, 429 de cuota, 429
-      por minuto, 403, 5xx, aborto y respuesta vacía.
+      por minuto, 403, 5xx, aborto y respuesta vacía; el 403 produce `BLOCKED`.
 
 - [ ] **T5. Validación del texto generado.**
       Rechazar respuestas vacías, con solo espacios o que excedan 2 000 puntos Unicode,
-      y neutralizar marcado HTML antes de persistir.
-      (RF: RF-3, RF-4)
-      **Hecho cuando:** las pruebas verifican los tres rechazos y la salida en texto
-      plano.
+      y neutralizar marcado HTML antes de persistir. Estos casos usan respaldo; el
+      bloqueo del proveedor no.
+      (RF: RF-3, RF-4, RF-19)
+      **Hecho cuando:** las pruebas verifican los tres rechazos, la salida en texto
+      plano y que `BLOCKED` no produce respuesta simulada.
 
 - [ ] **T6. Activar el proveedor real en el arranque.**
       `select.ts` devuelve `GeminiProvider` cuando el proveedor es `GEMINI`, usando
@@ -55,12 +59,15 @@ se aplican a Supabase al integrar en `main`.
       solicitudes, y el modo simulado sigue arrancando sin clave.
 
 - [ ] **T7. Historial y respaldo en `processReply`.**
-      Enviar la ventana de turnos, aplicar respaldo ante cualquier fallo, guardar
-      procedencia y motivo, y activar `fallbackMode` tras tres respaldos consecutivos.
-      (RF: RF-5 a RF-10, RF-13, RF-14, RF-16)
+      Enviar la ventana de turnos, aplicar respaldo ante fallos técnicos (red, cuota,
+      límite por minuto, timeout, respuesta vacía), guardar procedencia y motivo, y
+      activar `fallbackMode` tras tres respaldos consecutivos. El bloqueo de seguridad
+      deja la operación `FAILED` con `BLOCKED`, sin simulador. La pausa no invalida una
+      respuesta válida en curso.
+      (RF: RF-5 a RF-10, RF-13, RF-14, RF-16, RF-19, RF-20)
       **Hecho cuando:** las pruebas de integración verifican respuesta real con
-      proveedor falso, respaldo marcado, regla de tres consecutivos y reintento tras un
-      fallo aislado.
+      proveedor falso, respaldo marcado, regla de tres consecutivos, reintento tras un
+      fallo aislado, `BLOCKED` sin respaldo y respuesta conservada al pausar.
 
 - [ ] **T8. Exponer el origen en el contrato.**
       Incluir `provider` y `fallbackReason` en la operación devuelta, `fallbackMode` en
@@ -80,7 +87,7 @@ se aplican a Supabase al integrar en `main`.
 - [ ] **T10. Verificación de la etapa.**
       Ejecutar typecheck, pruebas, build y `prisma validate`; comprobar los límites de
       turnos, pausa, cierre y borrado con proveedor real simulado en pruebas.
-      (RF: RF-11, RF-12, RF-15)
+      (RF: RF-11, RF-12, RF-15, RF-20)
       **Hecho cuando:** la suite queda en verde y cada RF tiene al menos una prueba
       asociada.
 

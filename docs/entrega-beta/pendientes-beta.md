@@ -56,11 +56,11 @@ texto de salida”, orden RPM / TPM / RPD):**
 - [ ] Excluir del envío correo, nombre y cualquier identidad del usuario.
 - [ ] Tratar la respuesta del modelo como texto no confiable: sin HTML, comandos ni enlaces ejecutables.
 - [ ] Aplicar timeout de 120 s, menor que el arrendamiento de 150 s de la operación.
-- [ ] Normalizar y probar cuota agotada (429), error del proveedor, contenido bloqueado y respuesta vacía.
+- [ ] Normalizar y probar cuota agotada (429), error del proveedor, timeout y respuesta vacía con respaldo identificado; el bloqueo por seguridad falla sin respaldo.
 - [ ] Conservar el mensaje confirmado y la operación recuperable en todos los fallos.
-- [ ] Garantizar una sola respuesta por turno y descartar resultados de intentos invalidados.
+- [ ] Garantizar una sola respuesta por turno y descartar resultados de intentos invalidados por reintento, cierre o borrado, no por pausa.
 - [ ] Mantener `SIMULATED` como valor por defecto y disponible para pruebas.
-- [ ] Exponer en la práctica el proveedor realmente usado, sin cambio silencioso de modo.
+- [ ] Exponer el origen de cada respuesta y si la práctica quedó en modo de respaldo.
 
 **Hecho cuando:** una práctica real completa turnos con Gemini, no duplica respuestas bajo concurrencia, reintento o cierre, y cada fallo probado deja la operación en un estado recuperable.
 
