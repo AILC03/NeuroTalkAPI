@@ -180,6 +180,8 @@ model PracticeSession {
   feedbackAttemptId  String?              @db.Uuid
   feedbackLeaseUntil DateTime?            @db.Timestamptz(3)
   feedbackErrorCode  String?              @db.VarChar(80)
+  fallbackMode       Boolean              @default(false)
+  fallbackAt         DateTime?            @db.Timestamptz(3)
   updatedAt          DateTime             @updatedAt @db.Timestamptz(3)
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   scenarioVersion    ScenarioVersion      @relation(fields: [scenarioVersionId], references: [id], onDelete: Restrict)
@@ -233,6 +235,8 @@ model ReplyOperation {
   attemptCount    Int             @default(0)
   errorCode       String?         @db.VarChar(80)
   model           String?         @db.VarChar(120)
+  provider        ConversationProvider?
+  fallbackReason  String?         @db.VarChar(80)
   promptVersion   String?         @db.VarChar(40)
   inputTokens     Int?
   outputTokens    Int?

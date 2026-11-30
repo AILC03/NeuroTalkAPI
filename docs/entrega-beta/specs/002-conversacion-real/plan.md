@@ -24,10 +24,9 @@ spec: el bloqueo por seguridad no usa respaldo y la pausa conserva respuestas v�
 
 ```prisma
 model ReplyOperation {
-  // ...campos existentes
+  // ...campos existentes (model y promptVersion ya estaban definidos)
   provider       ConversationProvider?   // quién generó la respuesta final
-  providerModel  String?  @db.VarChar(120)
-  fallbackReason String?  @db.VarChar(80) // QUOTA, TIMEOUT, EMPTY, BLOCKED, ERROR
+  fallbackReason String?  @db.VarChar(80) // QUOTA, RATE_LIMIT, TIMEOUT, EMPTY, ERROR
 }
 
 model PracticeSession {
@@ -37,6 +36,7 @@ model PracticeSession {
 }
 ```
 
+- `ReplyOperation.model` ya existía y guarda el modelo usado; no se duplica la columna.
 - Nulos en operaciones históricas: se interpretan como la procedencia declarada por la
   práctica (RF-10), sin reescribir datos.
 - `fallbackMode` marca la degradación permanente de esa práctica tras tres respaldos
