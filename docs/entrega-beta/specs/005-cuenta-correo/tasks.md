@@ -72,12 +72,14 @@ código, sus pruebas y la documentación afectada.
       **Hecho cuando:** la documentación coincide con el contrato probado y describe el
       proceso de verificación de remitente en Brevo sin incluir claves.
 
-- [ ] **T9. Verificación y prueba real.**
+- [x] **T9. Verificación y prueba real.**
       Ejecutar typecheck, pruebas, build y `prisma validate`; con autorización, enviar un
       correo real a una dirección propia y completar el flujo.
       (RF: RF-4, RF-9, RF-15)
       **Hecho cuando:** la suite queda en verde y existe evidencia del envío real sin
       registrar el enlace ni la clave.
-      *Pendiente:* requiere `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` verificado y
-      `APP_WEB_URL` en `.env`. Verificación local ya ejecutada: typecheck, build,
-      `prisma validate` y 128 pruebas aprobadas.
+      *Completada el 29 de noviembre de 2026:* un envío real con Brevo fue aceptado en
+      618 ms usando la plantilla de verificación. La clave debía corregirse
+      (`REVO_API_KEY` → `BREVO_API_KEY`) y Brevo bloqueaba la IP hasta autorizarla.
+      El clic del enlace depende de la página del cliente, que se integrará con la guía
+      del frontend; la confirmación del token ya está cubierta por pruebas.

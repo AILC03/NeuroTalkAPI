@@ -16,10 +16,16 @@
 - `npm test`: 128 pruebas aprobadas con PostgreSQL de pruebas en contenedor local; ninguna envía correos reales.
 - Cobertura nueva: tokens (hash, caducidad, invalidación, consumo único), verificación, recuperación con revocación de dos sesiones, plantillas, cliente Brevo con 401/429/5xx/timeout, rutas con 401/202/204/400/503/429.
 
+### Prueba real
+
+- 29 de noviembre de 2026: envío real con Brevo aceptado en 618 ms con la plantilla de
+  verificación. Hubo que corregir el nombre de la variable (`REVO_API_KEY` →
+  `BREVO_API_KEY`) y autorizar la IP en Brevo, que bloqueaba las solicitudes con 401.
+
 ### Pendiente
 
-- Envío real con Brevo y verificación del remitente (T9).
 - Aplicación de las migraciones a Supabase al integrar en `main`.
+- Página del cliente que consume `?verify=` y `?reset=` (guía del frontend).
 
 ## 2026-11-29 — Etapa 4: historial avanzado y estadísticas
 

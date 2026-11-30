@@ -101,7 +101,7 @@ coinciden.
 
 ## Etapa 5 — Cuenta y correo
 
-- [ ] Elegir el servicio de correo gratuito y configurar remitente verificado.
+- [x] Elegir el servicio de correo gratuito y configurar remitente verificado.
 - [x] Implementar `POST /auth/verification/request` sin exponer el token en la respuesta.
 - [x] Implementar `POST /auth/verification/confirm` consumiendo un token de un solo uso y con caducidad.
 - [x] Implementar `POST /auth/password-reset/request` con respuesta genérica que no enumere cuentas.
