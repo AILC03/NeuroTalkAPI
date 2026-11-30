@@ -69,7 +69,7 @@ se aplican a Supabase al integrar en `main`.
       proveedor falso, respaldo marcado, regla de tres consecutivos, reintento tras un
       fallo aislado, `BLOCKED` sin respaldo y respuesta conservada al pausar.
 
-- [ ] **T8. Exponer el origen en el contrato.**
+- [x] **T8. Exponer el origen en el contrato.**
       Incluir `provider` y `fallbackReason` en la operación devuelta, `fallbackMode` en
       la práctica y el origen en los mensajes ASSISTANT.
       (RF: RF-7, RF-8, RF-10)

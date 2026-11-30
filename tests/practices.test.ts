@@ -326,6 +326,15 @@ test("módulos de escenarios y prácticas sobre PostgreSQL real", { skip: !url }
       const sent = await request(app).post(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`)
         .send({ clientMessageId: randomUUID(), content: "Ejemplo ficticio" }).expect(202);
       assert.equal(sent.body.practice.userMessageCount, 1);
+      assert.equal(sent.body.practice.provider, "SIMULATED");
+      assert.equal(sent.body.practice.providerModel, null);
+      assert.equal(sent.body.practice.fallbackMode, false);
+      const messages = await request(app).get(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`).expect(200);
+      const assistant = messages.body.items.filter((item: { role: string }) => item.role === "ASSISTANT");
+      assert.ok(assistant.length > 0);
+      assert.equal(assistant.at(-1).provider, "SIMULATED");
+      assert.equal(assistant.at(-1).fallbackReason, null);
+      assert.equal(messages.body.items.find((item: { role: string }) => item.role === "USER").provider, null);
       await request(app).post(`/api/v1/practices/${id}/messages`).set("Authorization", `Bearer ${token}`)
         .send({ clientMessageId: randomUUID(), content: "hola", role: "ASSISTANT" }).expect(400);
       await request(app).post(`/api/v1/practices/${id}/finish`).set("Authorization", `Bearer ${token}`).expect(200);

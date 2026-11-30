@@ -116,8 +116,15 @@ export class PracticeService {
   async messages(userId: string, id: string, limit: number, cursor?: number) {
     await this.get(userId, id);
     const rows = await this.db.message.findMany({ where: { sessionId: id, sequence: { gt: cursor ?? 0 } }, orderBy: { sequence: "asc" }, take: limit + 1,
-      select: { id: true, role: true, content: true, sequence: true, clientMessageId: true, createdAt: true } });
-    const items = rows.slice(0, limit);
+      select: { id: true, role: true, content: true, sequence: true, clientMessageId: true, createdAt: true,
+        replyOperation: { select: { provider: true, fallbackReason: true } } } });
+    const items = rows.slice(0, limit).map((row) => ({
+      ...row,
+      replyOperation: undefined,
+      // Origen de la respuesta: nulo en mensajes del usuario.
+      provider: row.replyOperation?.provider ?? null,
+      fallbackReason: row.replyOperation?.fallbackReason ?? null,
+    }));
     return { items, nextCursor: rows.length > limit ? String(items.at(-1)!.sequence) : null };
   }
 
@@ -240,7 +247,8 @@ export class PracticeService {
     await this.processReply(userId, id, operationId);
     const op = await this.db.replyOperation.findFirst({ where: { id: operationId, sessionId: id, session: { userId } }, include: { generatedReply: true } });
     if (!op) throw new AppError(404, "NOT_FOUND", "Respuesta no encontrada.");
-    return { id: op.id, status: op.status, errorCode: op.errorCode, message: op.generatedReply ? this.publicMessage(op.generatedReply) : null };
+    return { id: op.id, status: op.status, errorCode: op.errorCode, provider: op.provider, fallbackReason: op.fallbackReason,
+      message: op.generatedReply ? this.publicMessage(op.generatedReply) : null };
   }
 
   async retry(userId: string, id: string, operationId: string) {
