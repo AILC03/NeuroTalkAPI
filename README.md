@@ -1,10 +1,52 @@
+<div align="center">
+
 # NeuroTalk API
 
-Backend de NeuroTalk: Node.js, Express, TypeScript, PostgreSQL y Prisma.
+**Backend REST del simulador inteligente de comunicación NeuroTalk.**
 
-**Estado:** backend de la Beta **desplegado y verificado** (`beta-v1`): autenticación con consentimientos, catálogo de nueve escenarios, prácticas, conversación real con Gemini, retroalimentación con evidencia, historial filtrado, estadísticas y correo transaccional con Brevo. Este repositorio no contiene el cliente Expo: su integración y sus pruebas deben verificarse en `neurotalk-app`. Pendientes: integración del cliente con los endpoints nuevos, validación de cookies entre dominios desde navegador y pruebas Android.
+<img src="https://img.shields.io/badge/Beta%20web-2F855A?style=flat-square" alt="Beta web">
+<img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+<img src="https://img.shields.io/badge/Express-404040?style=flat-square&logo=express&logoColor=white" alt="Express">
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
 
-La evidencia de la entrega está en `docs/evidencias/2026-11-29-beta-v1.md`. La Beta funciona en Render con base en Supabase; el cliente web está en Vercel y todavía no consume consentimientos, feedback ni estadísticas.
+[Aplicación web](https://neurotalk.vercel.app) · [Frontend](https://github.com/AILC03/NeuroTalk) · [Documentación](#documentación) · [Desarrollo local](#desarrollo-local)
+
+</div>
+
+---
+
+## Acerca del proyecto
+
+API REST para gestionar cuentas, escenarios conversacionales, prácticas y retroalimentación de NeuroTalk. Integra Gemini como proveedor de conversación y Brevo para correo transaccional.
+
+> [!NOTE]
+> Backend beta desplegado en Render con PostgreSQL en Supabase. La evidencia del 29/11/2026 y el registro posterior del cliente delimitan los recorridos verificados. La entrega sigue siendo académica, no un producto listo para distribución general.
+
+## Funcionalidades
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| Autenticación | Registro, consentimientos y sesión |
+| Escenarios | Catálogo y configuración de prácticas |
+| Conversación | Respuestas con Gemini y manejo de respaldo |
+| Feedback | Retroalimentación basada en evidencia |
+| Actividad | Historial y estadísticas |
+| Correo | Recuperación y verificación mediante Brevo |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  A[Cliente Expo] -->|REST| B[Express / TypeScript]
+  B --> C[Prisma]
+  C --> D[(PostgreSQL)]
+  B --> E[Gemini]
+  B --> F[Brevo]
+```
+
+**Evidencias:** [Backend beta (29/11)](docs/evidencias/2026-11-29-beta-v1.md) · [Registro del cliente (30/11)](https://github.com/AILC03/NeuroTalk/blob/main/docs/registro-desarrollo.md).
 
 ## Documentación
 
@@ -24,11 +66,11 @@ La evidencia de la entrega está en `docs/evidencias/2026-11-29-beta-v1.md`. La 
 - [Mapa de carpetas del código](src/README.md)
 - [ADRs](docs/adr/README.md)
 
-## Alcance inmediato
+## Alcance y limitaciones
 
-El Avance 2 tendrá registro/login, biblioteca, configuración, chat **simulado**, persistencia, pausa y reanudación. La IA real, retroalimentación, historial completo, estadísticas y correos se implementarán después. No se requiere clave de OpenAI para desarrollar el prototipo.
+La beta incorpora IA real, feedback, historial, estadísticas y correo. La integración web posterior fue verificada con observaciones según el registro del cliente; quedan pruebas Android y escenarios parciales de aceptación. No se declara lista para uso general.
 
-## Herramientas del modelo
+## Desarrollo local
 
 Se fija Prisma 7.10.1 (CLI, cliente y adaptador PostgreSQL) para disponer de una versión reproducible, compatible con Node 22.14.0 del entorno inicial.
 
@@ -47,15 +89,13 @@ npm run dev
 
 Se incluyen migración inicial, restricciones SQL y seed idempotente de escenarios; ya aplicados/verificados localmente. En otro entorno deben aplicarse de nuevo a su propia base. No ejecutar comandos contra una base compartida/producción sin revisar el destino. La validación del esquema no crea tablas. Sin conexión/autenticación, desarrollo permite liveness y devuelve 503 en auth, nunca un login ficticio.
 
-**Dependencias:** actualizado Prisma de 7.10.0 a 7.10.1 y esquema válido. La auditoría ejecutada el 19 de noviembre de 2026 reporta 5 vulnerabilidades en dependencias transitivas (4 altas y 1 moderada); `npm audit fix --force` propone degradar Prisma a 6.12.0, por lo que no se aplicó. Revisar una corrección compatible antes de desplegar.
+**Dependencias:** actualizado Prisma de 7.10.0 a 7.10.1 y esquema válido. La evidencia del 29/11 registra 3 alertas altas transitivas de desarrollo. Consulta el estado actual con `npm audit` y revisa correcciones compatibles; no apliques degradaciones forzadas sin validación.
 
-## Repositorios y despliegue previstos
+## Repositorios y despliegue
 
-- `neurotalk-api`: backend en Render; PostgreSQL en Supabase para demostración.
-- `neurotalk-app`: cliente Expo externo para Android y web; su estado no se valida desde este repositorio. El despliegue web en Vercel sigue previsto.
-- Desarrollo con PostgreSQL local. Revisar disponibilidad, cuotas y condiciones de los planes gratuitos antes de desplegar. La API de OpenAI tiene facturación independiente de ChatGPT Plus.
-
-Los repositorios frontend y backend existen por separado. Este backend tiene el remoto `origin` configurado y no se ha desplegado ningún servicio.
+- [NeuroTalk](https://github.com/AILC03/NeuroTalk): cliente Expo, publicado en Vercel para la beta web.
+- NeuroTalkAPI: backend en Render y PostgreSQL en Supabase para demostración.
+- Desarrollo local con PostgreSQL. Revisa disponibilidad y cuotas de los proveedores antes de desplegar.
 
 ## Docker local
 
